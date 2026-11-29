@@ -88,18 +88,35 @@ export default function HairDonationRegistration() {
   const [step, setStep] = useState(1);
   const securityRef = useRef(null);
   const widgetId = useRef(null);
+  const tokenIssuedAt = useRef(0);
+  const submitLock = useRef(false);
+  const [securityNotice, setSecurityNotice] = useState("");
+  const [securityGeneration, setSecurityGeneration] = useState(0);
   useEffect(() => {
     if (step !== 4 || !WEBSITE_REGISTRATION_ENABLED) return;
     let disposed = false;
     let frame = 0;
+    const deadline = Date.now() + 20000;
+    tokenIssuedAt.current = 0;
+    setSecurityNotice("Preparing secure verification…");
     function mount() {
       if (disposed) return;
       if (window.turnstile && securityRef.current) {
-        widgetId.current = window.turnstile.render(securityRef.current, {
-          sitekey: "0x4AAAAAAFg4La53uj9Wuu94", theme: "light"
-        });
-      } else {
+        try {
+          widgetId.current = window.turnstile.render(securityRef.current, {
+            sitekey: "0x4AAAAAAFg4La53uj9Wuu94", theme: "light",
+            retry: "auto", "refresh-expired": "auto", "refresh-timeout": "auto",
+            callback: () => { if (!disposed) { tokenIssuedAt.current = Date.now(); setSecurityNotice(""); } },
+            "expired-callback": () => { if (!disposed) { tokenIssuedAt.current = 0; setSecurityNotice("Refreshing secure verification…"); } },
+            "timeout-callback": () => { if (!disposed) { tokenIssuedAt.current = 0; setSecurityNotice("Security check timed out. Retrying…"); } },
+            "error-callback": () => { if (!disposed) { tokenIssuedAt.current = 0; setSecurityNotice("Security check interrupted. It will retry automatically; your details are safe."); } },
+            "unsupported-callback": () => { if (!disposed) setSecurityNotice("This browser cannot complete verification. Please use an updated browser."); }
+          });
+        } catch { setSecurityNotice("Unable to start verification. Select Retry security check."); }
+      } else if (Date.now() < deadline) {
         frame = requestAnimationFrame(mount);
+      } else {
+        setSecurityNotice("Security check did not load. Select Retry security check; your details and photographs are retained.");
       }
     }
     mount();
@@ -111,7 +128,7 @@ export default function HairDonationRegistration() {
         widgetId.current = null;
       }
     };
-  }, [step]);
+  }, [step, securityGeneration]);
   const [method, setMethod] = useState("haircut");
   const [values, setValues] = useState({
     hair_length: LENGTHS[0], full_name: "", phone: "", email: "", gender: "", city: "",
@@ -236,18 +253,53 @@ export default function HairDonationRegistration() {
     attempted.current = false;
     setSyncPending(false); setCanRetry(false); setError("");
     setUploadState("Retrying the original registration reference securely");
-    try { window.turnstile?.reset?.(widgetId.current); } catch {}
+    tokenIssuedAt.current = 0;
+    try { if (widgetId.current !== null) window.turnstile?.reset?.(widgetId.current); } catch {}
+  };
+  const retrySecurityCheck = () => {
+    tokenIssuedAt.current = 0;
+    setError("");
+    if (!window.turnstile) {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true; script.defer = true;
+      script.addEventListener("load", () => script.remove(), {once:true});
+      script.addEventListener("error", () => script.remove(), {once:true});
+      document.head.appendChild(script);
+    }
+    setSecurityGeneration(n => n + 1);
+  };
+  const freshSecurityToken = async (forceRefresh = false) => {
+    const widget = widgetId.current;
+    const api = window.turnstile;
+    if (!api || widget === null) throw new Error("Security check is still loading. Select Retry security check if needed. Your details and photographs are retained.");
+    let token = api.getResponse(widget);
+    if (forceRefresh || (token && (!tokenIssuedAt.current || Date.now() - tokenIssuedAt.current > 180000 || api.isExpired?.(widget)))) {
+      tokenIssuedAt.current = 0;
+      api.reset(widget);
+      token = "";
+    }
+    if (token) return token;
+    setSecurityNotice("Completing secure verification. Please keep this page open…");
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => window.setTimeout(resolve, 250));
+      if (widgetId.current !== widget) break;
+      token = api.getResponse(widget);
+      if (token && tokenIssuedAt.current && !api.isExpired?.(widget)) return token;
+    }
+    throw new Error("Security verification has not completed. Retry the security check and submit again. Your details and photographs are retained.");
   };
   const submitTest = async () => {
     if (!WEBSITE_REGISTRATION_ENABLED) {
       setError("Preview only: no information or photographs have been submitted.");
       return;
     }
-    if (attempted.current || submitting) return;
+    if (attempted.current || submitting || submitLock.current) return;
+    submitLock.current = true;
     setSubmitting(true); setError(""); setUploadState("Sending secure registration");
     try {
-      const token = window.turnstile?.getResponse?.(widgetId.current);
-      if (!token) throw new Error("Complete the security check first.");
+      const token = await freshSecurityToken();
       if (!requestId.current) requestId.current = crypto.randomUUID();
       const body = new FormData();
       if (driveId !== null) { body.set("school_drive_id", driveId); body.set("school_batch",schoolBatch); body.set("drive_adult_confirmation", driveConsent ? "yes" : "no"); }
@@ -262,11 +314,16 @@ export default function HairDonationRegistration() {
       Object.entries(fields).forEach(([key,value]) => body.append(key,String(value)));
       body.append("front",files.front); body.append("back",files.back);
       attempted.current = true;
-      const res = await fetch(
-        "/api/hair-registration",
-        {method:"POST",body}
-      );
-      const result = await res.json().catch(() => null);
+      let res = await fetch("/api/hair-registration", {method:"POST",body});
+      let result = await res.json().catch(() => null);
+      // Retry only the backend's explicit pre-intake security rejection, never an ambiguous upload failure.
+      if ((res.status === 403 && (result?.error === "Security check rejected" || result?.code === "SECURITY_TOKEN_RETRY")) ||
+          (res.status === 503 && result?.error === "Security check temporarily unavailable")) {
+        setUploadState("Refreshing security verification and retrying the original submission");
+        body.set("turnstile", await freshSecurityToken(true));
+        res = await fetch("/api/hair-registration", {method:"POST",body});
+        result = await res.json().catch(() => null);
+      }
       if (res.ok && result?.ok === true && (res.status === 202 || result?.pending === true) && !result?.registration_id) {
         setReceiptConfirmed(result?.photos_received === true);
         setUploadState("We are confirming your original submission. Please do not register again.");
@@ -284,7 +341,7 @@ export default function HairDonationRegistration() {
       attempted.current = false;
       setError(String(e?.message || "Registration status could not be confirmed. Retry this same submission reference."));
       try { window.turnstile?.reset?.(widgetId.current); } catch {}
-    } finally { setSubmitting(false); }
+    } finally { submitLock.current = false; setSubmitting(false); }
   };
   const photoNames = { front: "Front photograph", back: "Back photograph" };
 
@@ -420,7 +477,11 @@ export default function HairDonationRegistration() {
               <label className="mchr-check"><input type="checkbox" checked={values.awareness} onChange={e => set("awareness", e.target.checked)}/><span>I optionally authorize the Trust to use specific photographs or videos I approve for educational and awareness communications. This choice is not required to donate. <b>Optional</b></span></label>
               <p className="mchr-image-note">Publicity permission is optional and separate from registration. Your photos are used privately for donor registration and coordination. To ask about your data or request withdrawal, contact Mamta Care through our Contact page. Requests are reviewed under the Trust's applicable procedures.</p>
             </>}
-            {step === 4 && WEBSITE_REGISTRATION_ENABLED && <div ref={securityRef} aria-label="Security verification" />}
+            {step === 4 && WEBSITE_REGISTRATION_ENABLED && <>
+              <div ref={securityRef} aria-label="Security verification" />
+              {securityNotice && <p role="status" className="mchr-note">{securityNotice}</p>}
+              {!submitting && !attempted.current && <button type="button" className="mchr-secondary" onClick={retrySecurityCheck}>Retry security check</button>}
+            </>}
             {step === 4 && submitting && <div className="mchr-submitting-progress" role="status" aria-live="polite" aria-busy="true">
               <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />
               <div><strong>Submitting your hair donation registration…</strong><span>Please keep this page open. Your photos and details are being processed securely.</span></div>
