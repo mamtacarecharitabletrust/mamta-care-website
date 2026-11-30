@@ -60,6 +60,22 @@ function FormField({ title, required = true, children }) {
 }
 
 const WEBSITE_REGISTRATION_ENABLED = true; // Server still checks Cloudflare registration and integration gates.
+const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const SECURITY_WAIT_MS = 20000;
+
+// Share a single script across visits and retries. Never remove a live API script on navigation.
+function ensureTurnstileScript(retry = false) {
+  if (window.turnstile?.render) return;
+  const existing = Array.from(document.scripts).find(el => el.src === TURNSTILE_SCRIPT);
+  if (existing && !retry) return;
+  if (existing) existing.remove();
+  const script = document.createElement("script");
+  script.src = TURNSTILE_SCRIPT;
+  script.async = true;
+  script.defer = true;
+  script.addEventListener("error", () => script.remove(), {once:true});
+  document.head.appendChild(script);
+}
 
 export default function HairDonationRegistration() {
   const driveId = new URLSearchParams(window.location.search).get("drive");
@@ -80,10 +96,7 @@ export default function HairDonationRegistration() {
   const [driveConsent, setDriveConsent] = React.useState(false);
   useEffect(() => {
     if (!WEBSITE_REGISTRATION_ENABLED) return;
-    const script=document.createElement("script");
-    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    script.async=true;script.defer=true;document.head.appendChild(script);
-    return()=>{document.head.removeChild(script);};
+    ensureTurnstileScript();
   }, []);
   const [step, setStep] = useState(1);
   const securityRef = useRef(null);
@@ -92,41 +105,100 @@ export default function HairDonationRegistration() {
   const submitLock = useRef(false);
   const [securityNotice, setSecurityNotice] = useState("");
   const [securityGeneration, setSecurityGeneration] = useState(0);
+  const restartSecurityWatch = useRef(null);
   useEffect(() => {
     if (step !== 4 || !WEBSITE_REGISTRATION_ENABLED) return;
-    let disposed = false;
-    let frame = 0;
-    const deadline = Date.now() + 20000;
+    let disposed = false, stopped = false, retries = 0, timer = 0, poll = 0, recoveryTimer = 0;
+    const deadline = Date.now() + SECURITY_WAIT_MS;
+    const help = "Verification could not finish. Select Retry security check. Your details and photos are retained. If it persists, use Safari or Chrome directly.";
     tokenIssuedAt.current = 0;
     setSecurityNotice("Preparing secure verification…");
+    function clearTimers() {
+      window.clearTimeout(timer);
+      window.clearTimeout(poll);
+      window.clearTimeout(recoveryTimer);
+    }
+    function removeWidget() {
+      const id = widgetId.current;
+      widgetId.current = null;
+      if (id !== null) { try { window.turnstile?.remove(id); } catch {} }
+    }
+    function stop(message = help) {
+      if (disposed || stopped) return;
+      stopped = true;
+      clearTimers();
+      tokenIssuedAt.current = 0;
+      removeWidget();
+      setSecurityNotice(message);
+    }
+    function watch() {
+      if (disposed || stopped) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(recover, SECURITY_WAIT_MS);
+    }
+    function recover() {
+      if (disposed || stopped) return;
+      window.clearTimeout(timer);
+      if (recoveryTimer) return;
+      tokenIssuedAt.current = 0;
+      if (submitLock.current) {
+        // The submit path has its own finite wait. Do not replace its active widget.
+        stop();
+        return;
+      }
+      if (retries >= 1 || widgetId.current === null) { stop(); return; }
+      retries += 1;
+      setSecurityNotice("Verification interrupted. Retrying once automatically…");
+      recoveryTimer = window.setTimeout(() => {
+        recoveryTimer = 0;
+        if (disposed || stopped) return;
+        try { window.turnstile.reset(widgetId.current); watch(); }
+        catch { stop(); }
+      }, 700);
+    }
+    restartSecurityWatch.current = watch;
     function mount() {
-      if (disposed) return;
-      if (window.turnstile && securityRef.current) {
+      if (disposed || stopped) return;
+      if (window.turnstile?.render && securityRef.current) {
         try {
           widgetId.current = window.turnstile.render(securityRef.current, {
             sitekey: "0x4AAAAAAFg4La53uj9Wuu94", theme: "light",
-            retry: "auto", "refresh-expired": "auto", "refresh-timeout": "auto",
-            callback: () => { if (!disposed) { tokenIssuedAt.current = Date.now(); setSecurityNotice(""); } },
-            "expired-callback": () => { if (!disposed) { tokenIssuedAt.current = 0; setSecurityNotice("Refreshing secure verification…"); } },
-            "timeout-callback": () => { if (!disposed) { tokenIssuedAt.current = 0; setSecurityNotice("Security check timed out. Retrying…"); } },
-            "error-callback": () => { if (!disposed) { tokenIssuedAt.current = 0; setSecurityNotice("Security check interrupted. It will retry automatically; your details are safe."); } },
-            "unsupported-callback": () => { if (!disposed) setSecurityNotice("This browser cannot complete verification. Please use an updated browser."); }
+            retry: "never", "refresh-expired": "auto", "refresh-timeout": "never",
+            callback: () => {
+              if (disposed || stopped) return;
+              clearTimers(); recoveryTimer = 0; retries = 0;
+              tokenIssuedAt.current = Date.now(); setSecurityNotice("Security verification complete.");
+            },
+            "expired-callback": () => {
+              if (disposed || stopped) return;
+              tokenIssuedAt.current = 0; retries = 0;
+              setSecurityNotice("Refreshing secure verification…"); watch();
+            },
+            "timeout-callback": recover,
+            "error-callback": () => { recover(); return true; },
+            "before-interactive-callback": () => {
+              if (disposed || stopped) return;
+              window.clearTimeout(timer);
+              setSecurityNotice("Please complete the Cloudflare security check below.");
+            },
+            "after-interactive-callback": () => {
+              if (!disposed && !stopped && !tokenIssuedAt.current) watch();
+            },
+            "unsupported-callback": () => stop("This browser cannot complete verification. Open the form directly in an updated Safari or Chrome browser.")
           });
-        } catch { setSecurityNotice("Unable to start verification. Select Retry security check."); }
+          if (!stopped) watch();
+        } catch { stop("Unable to start verification. Select Retry security check; your details and photos are retained."); }
       } else if (Date.now() < deadline) {
-        frame = requestAnimationFrame(mount);
-      } else {
-        setSecurityNotice("Security check did not load. Select Retry security check; your details and photographs are retained.");
-      }
+        poll = window.setTimeout(mount, 150);
+      } else { stop(); }
     }
+    ensureTurnstileScript();
     mount();
     return () => {
       disposed = true;
-      cancelAnimationFrame(frame);
-      if (widgetId.current !== null) {
-        try { window.turnstile?.remove(widgetId.current); } catch {}
-        widgetId.current = null;
-      }
+      clearTimers();
+      restartSecurityWatch.current = null;
+      removeWidget();
     };
   }, [step, securityGeneration]);
   const [method, setMethod] = useState("haircut");
@@ -259,14 +331,7 @@ export default function HairDonationRegistration() {
   const retrySecurityCheck = () => {
     tokenIssuedAt.current = 0;
     setError("");
-    if (!window.turnstile) {
-      const script = document.createElement("script");
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.async = true; script.defer = true;
-      script.addEventListener("load", () => script.remove(), {once:true});
-      script.addEventListener("error", () => script.remove(), {once:true});
-      document.head.appendChild(script);
-    }
+    ensureTurnstileScript(true);
     setSecurityGeneration(n => n + 1);
   };
   const freshSecurityToken = async (forceRefresh = false) => {
@@ -277,6 +342,7 @@ export default function HairDonationRegistration() {
     if (forceRefresh || (token && (!tokenIssuedAt.current || Date.now() - tokenIssuedAt.current > 180000 || api.isExpired?.(widget)))) {
       tokenIssuedAt.current = 0;
       api.reset(widget);
+      restartSecurityWatch.current?.();
       token = "";
     }
     if (token) return token;
@@ -340,7 +406,10 @@ export default function HairDonationRegistration() {
     } catch (e) {
       attempted.current = false;
       setError(String(e?.message || "Registration status could not be confirmed. Retry this same submission reference."));
-      try { window.turnstile?.reset?.(widgetId.current); } catch {}
+      tokenIssuedAt.current = 0;
+      // Do not restart an endless challenge after a failed submission.
+      // A donor can explicitly retry verification without losing their form.
+      setSecurityGeneration(n => n + 1);
     } finally { submitLock.current = false; setSubmitting(false); }
   };
   const photoNames = { front: "Front photograph", back: "Back photograph" };
