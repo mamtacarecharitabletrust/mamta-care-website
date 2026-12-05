@@ -50,6 +50,19 @@ async function optimizeHairPhoto(file){
 }
 
 
+const FRONT_PHOTO_API = "https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/front-photo-check";
+async function inspectFrontPhoto(file){
+  const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),18000);
+  try{
+    const body=new FormData();body.append("front",file);
+    const res=await fetch(FRONT_PHOTO_API,{method:"POST",body,signal:controller.signal,credentials:"omit",cache:"no-store"});
+    const j=await res.json().catch(()=>null);
+    if(!res.ok||!j?.ok)return {verdict:"UNAVAILABLE",proof:""};
+    const verdict=["ACCEPT","REJECT","UNCERTAIN","UNAVAILABLE"].includes(j.verdict)?j.verdict:"UNAVAILABLE";
+    return {verdict,proof:verdict==="ACCEPT"&&typeof j.proof==="string"?j.proof:""};
+  }catch{return {verdict:"UNAVAILABLE",proof:""}}finally{window.clearTimeout(timer)}
+}
+
 function GuidePhoto({ src, alt }) { const [missing, setMissing] = React.useState(false); return missing ? <div className="mchr-photo-unavailable">Corrected photograph will appear after image upload</div> : <img src={src} alt={alt} onError={() => setMissing(true)} />; }
 
 function StepTitle({ number, title, help }) {
@@ -210,6 +223,7 @@ export default function HairDonationRegistration() {
   });
   const [files, setFiles] = useState({ front: null, back: null });
   const [photoBusy, setPhotoBusy] = useState({front:false,back:false});
+  const [frontPhotoCheck,setFrontPhotoCheck]=useState({verdict:"NONE",proof:""});
   const photoSequence = useRef({front:0,back:0});
   const frontPreview = useMemo(() => files.front ? URL.createObjectURL(files.front) : null, [files.front]);
   const backPreview = useMemo(() => files.back ? URL.createObjectURL(files.back) : null, [files.back]);
@@ -232,23 +246,29 @@ export default function HairDonationRegistration() {
   const set = (key, value) => { setValues(old => ({ ...old, [key]: value })); setError(""); };
   const handleFile = async (which, file) => {
     if(!file)return;
+    const seq=++photoSequence.current[which];
+    if(which==="front"){setFrontPhotoCheck({verdict:"NONE",proof:""});setFiles(old=>({...old,front:null}));}
     if(!FILE_TYPES.includes(file.type)||!file.size||file.size>MAX_SOURCE_PHOTO_BYTES){
       setError("Choose a JPG, PNG or WebP photo smaller than 20 MB."); return;
     }
-    const seq=++photoSequence.current[which];
     setPhotoBusy(old=>({...old,[which]:true}));
     setError("");
+    if(which==="front")setFrontPhotoCheck({verdict:"CHECKING",proof:""});
     try{
-      const ready=await optimizeHairPhoto(file);
+      let ready;
+      try{ready=await optimizeHairPhoto(file)}catch{if(file.size<=MAX_PHOTO_BYTES)ready=file;else throw Error("Unable to prepare this large photo on your device. Please choose a smaller image.")}
       if(seq!==photoSequence.current[which])return;
-      if(!ready.size||ready.size>MAX_PHOTO_BYTES){
-        setError("This photo is still too large. Choose a smaller image (under 4 MB)."); return;
-      }
+      if(!ready.size||ready.size>MAX_PHOTO_BYTES)throw Error("This photo is still too large. Choose a smaller image (under 4 MB).");
       setFiles(old=>({...old,[which]:ready}));
-    }catch{
+      if(which==="front"){
+        const verdict=await inspectFrontPhoto(ready);
+        if(seq!==photoSequence.current.front)return;
+        setFrontPhotoCheck(verdict);
+      }
+    }catch(e){
       if(seq!==photoSequence.current[which])return;
-      if(file.size<=MAX_PHOTO_BYTES)setFiles(old=>({...old,[which]:file}));
-      else setError("Unable to prepare this large photo on your device. Please choose a smaller image.");
+      if(which==="front"){setFrontPhotoCheck({verdict:"NONE",proof:""});setFiles(old=>({...old,front:null}));}
+      setError(String(e?.message||"Unable to prepare this photo. Please select another."));
     }finally{
       if(seq===photoSequence.current[which])setPhotoBusy(old=>({...old,[which]:false}));
     }
@@ -264,7 +284,9 @@ export default function HairDonationRegistration() {
         return "Complete every required donor information field before continuing.";
       }
     }
-    if (current === 3 && (photoBusy.front || photoBusy.back)) return "Your photographs are being prepared securely. Please try again.";
+    if ((current === 3 || current === 4) && (photoBusy.front || photoBusy.back)) return "Your photographs are being checked securely. Please try again.";
+    if ((current === 3 || current === 4) && frontPhotoCheck.verdict === "REJECT") return "Please upload a front photograph showing your eyes, nose and mouth clearly.";
+    if (current === 4 && (!files.front || !files.back)) return "Select both required photographs before submitting.";
     if (current === 3 && (!files.front || !files.back)) return "Select one front photograph and one back photograph.";
     if (current === 4 && driveId && !driveConsent) return "An adult donor or a parent or guardian must confirm institution drive enrollment.";
     if (current === 4 && (!values.voluntary || !values.private_photos || !values.terms_accepted)) return "Please accept the voluntary donation, privacy, and registration terms.";
@@ -380,6 +402,7 @@ export default function HairDonationRegistration() {
       };
       Object.entries(fields).forEach(([key,value]) => body.append(key,String(value)));
       body.append("front",files.front); body.append("back",files.back);
+      if(frontPhotoCheck.proof)body.append("front_photo_proof",frontPhotoCheck.proof);
       attempted.current = true;
       let res = await fetch("/api/hair-registration", {method:"POST",body});
       let result = await res.json().catch(() => null);
@@ -397,6 +420,9 @@ export default function HairDonationRegistration() {
         setSyncPending(true); setCanRetry(false); setError("");
         try { window.turnstile?.reset?.(widgetId.current); } catch {}
         return;
+      }
+      if(result?.code==="FRONT_PHOTO_REJECTED"){
+        setFrontPhotoCheck({verdict:"REJECT",proof:""});setStep(3);window.scrollTo({top:0,behavior:"smooth"});throw new Error(result.error||"Please choose a front photograph showing your face.");
       }
       if (!res.ok || result?.ok !== true || !result?.registration_id) {
         throw new Error(result?.error || "Registration not confirmed. Contact Mamta Care before retrying.");
@@ -529,7 +555,7 @@ export default function HairDonationRegistration() {
                   </div>
                   <input aria-label={"Camera " + photoNames[which]} className="mchr-hidden-file" ref={refs[which].camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={e => handleFile(which, e.target.files?.[0])}/>
                   <input aria-label={"Gallery " + photoNames[which]} className="mchr-hidden-file" ref={refs[which].gallery} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => handleFile(which, e.target.files?.[0])}/>
-                  <small>{photoBusy[which] ? "Preparing photo for faster secure upload…" : files[which] ? "✓ Photo ready for secure upload" : "No photo selected yet"}</small>
+                  {which==="front"&&frontPhotoCheck.verdict!=="NONE" ? <div className={"mc-ai-result "+(frontPhotoCheck.verdict==="ACCEPT"?"pass":frontPhotoCheck.verdict==="REJECT"?"reject":"")} role="status" aria-live="polite" data-verdict={frontPhotoCheck.verdict}>{({CHECKING:"Checking your photograph…",ACCEPT:"✓ Photo accepted",REJECT:"✕ Please upload a photograph showing your eyes, nose and mouth.",UNCERTAIN:"Photo could not be confirmed. Please choose a clearer photo, or continue if it shows your face.",UNAVAILABLE:"Photo check temporarily unavailable. You may continue; your photograph may be checked again when you submit."})[frontPhotoCheck.verdict]}</div> : <small>{photoBusy[which] ? "Preparing photo for faster secure upload…" : files[which] ? "✓ Photo ready for secure upload" : "No photo selected yet"}</small>}
                 </div>)}
               </div>
               <div className="mchr-note">Exactly two clear pictures. Large phone photos are resized privately on your device to upload faster.  When registration is enabled, they will be stored privately for your assigned Mamta Care team — never posted publicly.</div>
@@ -539,7 +565,7 @@ export default function HairDonationRegistration() {
               <div className="mchr-summary"><div>Method: <strong>{method === "haircut" ? "Haircut · " + values.hair_length : "Complete Head Shave · BALD(FULL LENGTH)"}</strong></div><div>Front and back photos: <strong>{files.front && files.back ? "Selected" : "Missing"}</strong></div></div>
               {driveId && <label className="mchr-check"><input type="checkbox" checked={driveConsent} onChange={e => setDriveConsent(e.target.checked)} /><span>I am the adult donor or the student’s parent or guardian, and I agree to enroll this student in this institution drive.</span></label>}
               <label className="mchr-check"><input type="checkbox" checked={values.voluntary} onChange={e => set("voluntary", e.target.checked)}/><span>I voluntarily wish to donate my hair to help make wigs for cancer patients through Mamta Care Charitable Trust. I confirm that no one has pressured me and that I have read the donation conditions. <b>Required</b></span></label>
-              <label className="mchr-check"><input type="checkbox" checked={values.private_photos} onChange={e => set("private_photos", e.target.checked)}/><span>I permit the Trust to securely collect and use my submitted photographs and donor details for registration and coordination under its privacy notice. <b>Required</b></span></label>
+              <label className="mchr-check"><input type="checkbox" checked={values.private_photos} onChange={e => set("private_photos", e.target.checked)}/><span>I permit the Trust to securely collect and use my submitted photographs and donor details for registration and coordination under its privacy notice, including automated facial-visibility checks of my front photograph. <b>Required</b></span></label>
               <div className="mchr-note" style={{margin:"14px 0"}}>
                 <strong>Hair donation terms</strong>
                 <p>For haircut donations, Mamta Care requires at least 14 inches of usable hair, excluding split ends and uneven ends. A full head shave is optional and must be entirely your choice. Submit accurate contact details and clear front/back photographs so our team can coordinate the donation. Submitted photos are stored privately for donation coordination and will not be published without separate permission. A donation does not guarantee a particular wig recipient.</p>
@@ -561,7 +587,7 @@ export default function HairDonationRegistration() {
             {error && <p role="alert" className="mchr-error">{error}</p>}
             <div className="mchr-footer-actions">
               <button type="button" className="mchr-secondary" onClick={() => step === 1 ? null : (setStep(step - 1), setError(""))} disabled={step === 1}>Back</button>
-              <button type="button" className="mchr-primary" onClick={next} disabled={submitting || attempted.current || (step === 4 && !WEBSITE_REGISTRATION_ENABLED)}>{submitting ? "Submitting securely…" : step === 4 ? (WEBSITE_REGISTRATION_ENABLED ? "Submit my donation" : "Preview only — submissions disabled") : "Continue →"}</button>
+              <button type="button" className="mchr-primary" onClick={next} disabled={submitting || attempted.current || ((step===3||step===4)&&(photoBusy.front||photoBusy.back||frontPhotoCheck.verdict==="REJECT")) || (step === 4 && !WEBSITE_REGISTRATION_ENABLED)}>{submitting ? "Submitting securely…" : step === 4 ? (WEBSITE_REGISTRATION_ENABLED ? "Submit my donation" : "Preview only — submissions disabled") : "Continue →"}</button>
             </div>
           </motion.section>
         </AnimatePresence>
