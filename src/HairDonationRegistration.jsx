@@ -1,4 +1,5 @@
 import TrustNotice from "./TrustNotice";
+import PhotoGuidance, { PHOTO_GUIDES_AI } from "./PhotoGuidance";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -511,16 +512,17 @@ export default function HairDonationRegistration() {
             </>}
             {step === 3 && <>
               <StepTitle number="03" title="Two simple photos" help="Please take one picture with your hair in front, and one picture with your hair at the back." />
+              <PhotoGuidance />
               <div className="mchr-photo-grid">
                 {["front", "back"].map(which => <div className="mchr-photo-card" key={which}>
                   <div className={"mchr-photo-sample " + which}>
                     {(which === "front" ? frontPreview : backPreview)
                       ? <img src={which === "front" ? frontPreview : backPreview} alt={"Your selected " + which + " hair photograph"} />
-                      : <GuidePhoto src={PHOTO_GUIDES[which]} alt={which === "front" ? "Sample front view: face visible and long hair brought forward over both shoulders" : "Sample back view: hair hanging down the back with full length visible"} />}
+                      : <GuidePhoto src={PHOTO_GUIDES_AI[which] || PHOTO_GUIDES[which]} alt={which === "front" ? "Sample front view: face visible and long hair brought forward over both shoulders" : "Sample back view: hair hanging down the back with full length visible"} />}
                     <span>{files[which] ? "Your photo · on this device" : which === "front" ? "Example · hair in front" : "Example · hair at back"}</span>
                   </div>
                   <strong>{photoNames[which]}</strong>
-                  <p>{which === "front" ? "Face and front hair clearly visible." : "Show the complete length of your hair from behind."}</p>
+                  <p>{which === "front" ? "Keep your eyes, nose and mouth visible, with the full hair length in front." : "Show the complete length of your hair from behind."}</p>
                   <div className="mchr-upload-actions">
                     <button type="button" disabled={photoBusy[which]} onClick={() => refs[which].camera.current?.click()}>Take photo</button>
                     <button type="button" disabled={photoBusy[which]} onClick={() => refs[which].gallery.current?.click()}>Choose file</button>
