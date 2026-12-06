@@ -1,0 +1,27 @@
+# Independent certificate and donor tracking synchronization (staging)
+ 
+## Data flow
+ 
+Keep the deployed Donor Desk verification / certificate-generation bridge and physical receipt modules. After verification, the existing Google Apps Script must create the official PDF and upsert the Certificate Database master row. The new independent sync reads that row; it does not generate a second PDF or send duplicate emails. A verified generated certificate missing from the master is reported as missingMaster and must be reconciled by the original generator. No donation date is invented.
+ 
+The new Apps Script retrieves authenticated receipt facts from a dedicated Cloudflare Worker, updates only eligible verified rows, and publishes the certificate fields and progress timeline to the existing D1 public tracking index. The website continues using the existing privacy-protected lookup, registration ID, last-four verification and Turnstile. Sync Now re-queries the latest published data; the native job runs on manual edits and every five minutes to capture script/API updates. It is not a synchronous on-demand Google read.
+ 
+## Receipt / stage rules
+ 
+- Courier AWB entry marks column K "In  Transit" when no receipt or later stage exists; a carrier delivery scan is not staff confirmation.
+- Staff-confirmed hand collection or parcel receipt records hair receipt and actual date (I/J). Confirmed fabrication-centre arrival updates K/L and anchors the schedule. Local hand collection or a local courier receipt is not automatically a physical fabrication-centre arrival. The existing confirmed centre receipt action is the evidence source. Only Nashik/Nasik centre locations are recognized by this draft; confirm any additional fabrication sites before expanding.
+- Elapsed days 3/6/9/12/15/18/21 populate clearly marked **Estimated** processing, completion, wig-making, implantation, completion-due and final-donation-due stages. Confirmed manual values are never replaced with estimates. Actual final donation needs staff confirmation. Blank or conflicting evidence is not promoted.
+- Identity must match a unique certificate row, official registration name/phone suffix, and any current Donor Desk record. Archived, cancelled, expired, ambiguous and conflicting records are skipped. Historical entries already indexed are retained. New historical-only identities that have no existing index and no current donor are not published automatically.
+- No private phone numbers, PDFs, credentials or source sheets are made public. The private Worker returns only the minimum identity and receipt facts to the authenticated script.
+ 
+## Activation gate — not yet deployed
+ 
+1. Review the source branch and run the existing site build and relevant tests. Deploy **private-certificate-sync.mjs** as a separate Cloudflare Worker, not over the existing Donor Desk or public tracker. Bind DB to the existing production D1 only after staging tests. Set a newly generated, high-entropy CERTIFICATE_SYNC_SECRET through Cloudflare secret management. Never commit it.
+2. In the existing Certificate Database Apps Script project, add MamtaIndependentCertificateSync.gs alongside the original generator. Do not overwrite existing doPost, triggers or receipt handlers. Under Project Settings / Script Properties, set CERT_SYNC_URL (dedicated Worker HTTPS URL), CERT_SYNC_SECRET (same secret), CERT_MASTER_ID, CERT_REG_ID and optional CERT_LEGACY_REG_ID (authoritative registration spreadsheets). Do not put secrets or private spreadsheet IDs in this repository.
+3. Run mcCertSyncDryRun and review verified, eligible, skipped and missingMaster counts. Resolve identity and receipt conflicts with staff. Verify the master headings and actual centre date evidence. If preflight fails, stop.
+4. Run mcCertSyncInstall once using the owner's authorized Google account. It creates an installable on-edit trigger and a five-minute time-driven trigger, and runs initial synchronization. It replaces only prior triggers with the same new handler names. Inspect Apps Script executions and CERT_SYNC_LAST_SUCCESS. Keep the current interim reconciliation running until the native flow is independently proven; then disable it to avoid conflicting writers.
+5. Test a controlled donor through original verification/PDF creation, AWB, actual staff receipt or confirmed centre hand receipt, sheet updates, scheduled progression, and website lookup with valid security challenge. Confirm stale or incorrect last-four, archived records, duplicate registration IDs, network failure, retry, and no false completion. Do not perform a real donor status mutation solely for testing. Roll out the DonationJourney display fix only after build verification. The date-based progression has to be observed in a test fixture; no backdating real receipts.
+ 
+## Tests performed before this draft
+ 
+Pure logic checks executed against the committed source: AWB sets transit only; local receipt is not fabrication; actual centre receipt triggers day-three estimate; day-21 final is estimated; confirmed values preserved; closed record skipped; suffix normalization; malformed record rejected; regression rejected; valid progression accepted; estimated UI state distinct; no inferred courier transit; no inferred earlier receipt. 13 passed. These are not deployed integration tests. Authentication, D1 batch runtime, Apps Script triggers, Vercel build and donor-facing end-to-end behavior remain to be verified.

@@ -12,7 +12,7 @@ const stages = [
   ['Final Wig Donation','Final donation pending']
 ];
 const fields=[['donor','Donor name'],['donationDate','Donation date'],['certificateType','Certificate type'],['city','City'],['length','Hair length'],['hairType','Hair type'],['status','Certificate status'],['receivedDate','Received date'],['centre','Fabrication centre'],['updated','Last updated']];
-function progress(result) {
+export function progress(result) {
   const d=result.certificate||{};
   const steps=stages.map(([title,detail])=>({title,detail,state:'Upcoming'}));
   const set=(n,detail,state='Completed')=>{steps[n-1]={...steps[n-1],detail,state};};
@@ -23,16 +23,18 @@ function progress(result) {
   if(matches(d.transit,/fabrication.*recei?ved|recei?ved.*fabrication/i))set(4,d.centre||'Hair received at fabrication centre');
   for(const [n,key,re] of [[5,'processing',/processing/i],[6,'making',/wig making|^completed$/i],[7,'implantation',/implant/i],[8,'completion',/wig completed/i],[9,'final',/^(completed|donated)$/i]]) {
     const v=d[key]; if(matches(v,re))set(n,n===9?'Wig donated to the beneficiary':v,/completed|implanted|donated/i.test(v)?'Completed':'In progress');
-    else if(v && /^estimated/i.test(v))steps[n-1].detail=v;
+    else if(v && /^estimated/i.test(v))set(n,v,'Estimated');
   }
   const c=result.current;
   if(c?.phase==='collected' || c?.phase==='received')set(2,c.label);
-  if(c?.phase==='transit' && steps[2].state==='Upcoming')set(3,c.label,'In progress');
+  if(c?.phase==='transit' && steps[2].state==='Upcoming' && steps[3].state!=='Completed')set(3,c.label,'In progress');
   if(c?.phase==='fabrication' && /at the fabrication centre/i.test(c.label) && steps[3].state==='Upcoming')set(4,c.label);
   if(c?.phase==='fabrication' && /allocated/i.test(c.label) && steps[5].state==='Upcoming')set(6,c.label,'In progress');
-  let last=steps.reduce((max,s,i)=>s.state==='Upcoming'?max:i,0);
-  for(let i=1;i<last;i++)if(steps[i].state!=='Completed')set(i+1,i===2?'Transit completed':'Stage passed', 'Completed');
-  if(last<8 && steps[last].state==='Completed')steps[last+1].state='Next stage';
+  // Never infer actual completion from a later date-based estimate or a separate confirmed stage.
+  // Hand collections may never have a courier transit event.
+  if(steps[3].state==='Completed'&&steps[2].state==='Upcoming')steps[2].detail='No separate courier transit update recorded';
+  let last=steps.reduce((max,s,i)=>s.state==='Completed'||s.state==='In progress'?i:max,0);
+  if(last<8 && steps[last].state==='Completed'&&steps[last+1].state==='Upcoming')steps[last+1].state='Next stage';
   return steps;
 }
 export default function DonationJourney({result,onSync,busy}) {
