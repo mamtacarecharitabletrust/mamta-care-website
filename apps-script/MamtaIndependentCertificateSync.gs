@@ -16,28 +16,6 @@ function mcCertSyncRequest_(path,data){
   if(response.getResponseCode()!==200)throw Error('Certificate sync HTTP '+response.getResponseCode());
   const result=JSON.parse(response.getContentText());if(result.ok!==true)throw Error('Certificate sync not confirmed');return result;
 }
-function mcCertSyncPlan_(row,fact,now){
-  const p={},norm=mcCertSyncNorm_,received=/^(HAIR )?(RECIVED|RECEIVED)$/;
-  const oldK=norm(row[10]);
-  if(!fact||fact.closed||!fact.verified)return p;
-  if(fact.received_at>0){
-    if(!received.test(norm(row[8])))p[8]='Hair Recived';
-    if(!String(row[9]||'').trim())p[9]=new Date(fact.received_at*1000);
-  }
-  if(fact.centre_at>0){
-    if(oldK!=='RECEIVED AT FABRICATION CENTER')p[10]='Received at Fabrication Center';
-    if(!String(row[11]||'').trim())p[11]=fact.centre;
-    const days=Math.floor((now/1000-fact.centre_at)/86400);
-    const allowed=['','PENDING','NOT STARTED'];
-    const estimate=(index,text)=>{const value=norm(row[index]);if(allowed.includes(value)||value.startsWith('ESTIMATED:')){if(value!==norm(text))p[index]=text;}};
-    if(days>=3)estimate(12,days>=6?'Estimated: Processing Completed':'Estimated: Under Processing');
-    if(days>=9)estimate(13,days>=12?'Estimated: Wig Making Completed':'Estimated: Wig Making In Process');
-    if(days>=15)estimate(14,'Estimated: Hair Implantation In Process');
-    if(days>=18)estimate(15,'Estimated: Wig Completion Due — Awaiting Confirmation');
-    if(days>=21)estimate(16,'Estimated: Final Donation Due — Awaiting Confirmation');
-  }else if(fact.courier_booked&&!fact.received_at&&['','NOT STARTED'].includes(oldK))p[10]='In  Transit';
-  return p;
-}
 function mcCertSyncTimeline_(d){
   const out=[],n=mcCertSyncNorm_,put=x=>{if(x&&!out.includes(x))out.push(x);};
   if(/^(HAIR )?(RECIVED|RECEIVED)$/.test(n(d.hairReceived)))put('Hair received by Mamta Care');
@@ -47,21 +25,12 @@ function mcCertSyncTimeline_(d){
   for(const k of Object.keys(maps)){const v=n(d[k]);if(v.startsWith('ESTIMATED:'))put(d[k]);else put(maps[k][v]);}
   return out;
 }
-function mcCertSyncWrite_(sheet,r,c,value){
-  const cell=sheet.getRange(r,c),rule=cell.getDataValidation();
-  if(typeof value==='string'&&rule&&rule.getCriteriaType()===SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST){
-    const args=rule.getCriteriaValues(),options=args[0];
-    if(!options.includes(value)){
-      if(!value.startsWith('Estimated:'))throw Error('Unexpected validation option');
-      cell.setDataValidation(rule.copy().requireValueInList(options.concat([value]),args[1]!==false).build());
-    }
-  }
-  cell.setValue(value);
-}
-function mcCertSyncRun_(dryRun){
-  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {ok:false,locked:true};
+function mcCertSyncRun_(dryRun,scheduled){
+  const lock=LockService.getUserLock();if(!lock.tryLock(1000))throw Error("Sync busy");
   try{
     const props=PropertiesService.getScriptProperties();
+    const slot=String(Math.floor(Date.now()/120000));
+    if(scheduled && props.getProperty('MC_CERT_SLOT')===slot){console.log('Interval already checked');return;}
     const master=SpreadsheetApp.openById(props.getProperty('CERT_MASTER_ID')).getSheetByName('Sheet1');
     if(!master||master.getLastColumn()<18)throw Error('Certificate master missing');
     const raw=master.getRange(1,1,Math.max(1,master.getLastRow()),18).getDisplayValues();
@@ -84,39 +53,40 @@ function mcCertSyncRun_(dryRun){
       if(byMaster.get(id)?.length!==1||names.size!==1||!names.has(mcCertSyncNorm_(row[1]))||phones.size!==1||phones.has('')||fs.length>1){counts.skipped++;continue;}
       const phone=[...phones][0],f=fs[0]?.[1];
       if(f&&(f.closed||!f.verified||f.last4!==phone||mcCertSyncNorm_(f.name)!==mcCertSyncNorm_(row[1]))){counts.skipped++;continue;}
-      const changes=mcCertSyncPlan_(row,f,Date.now());counts.eligible++;
-      if(Object.keys(changes).length){
-        counts.updated++;
-        if(!dryRun){
-          // Recheck exact row and existing displayed values before writing.
-          const fresh=master.getRange(i+1,1,1,18).getDisplayValues()[0];
-          if(fresh.some((v,j)=>v!==row[j])){counts.skipped++;continue;}
-          for(const [col,value] of Object.entries(changes))mcCertSyncWrite_(master,i+1,Number(col)+1,value);
-          master.getRange(i+1,18).setValue(new Date());
-        }
-      }
+      if(registrations.length!==1 || !mcCertSyncNorm_(row[1]) || mcCertSyncNorm_(registrations[0][13])!=='VERIFIED'){counts.skipped++;continue;}
+      counts.eligible++;
       eligible.push({r:i+1,id,last4:phone});
     }
     if(dryRun){console.log(JSON.stringify(counts));return counts;}
-    SpreadsheetApp.flush();
-    const current=master.getRange(1,1,Math.max(1,master.getLastRow()),18).getDisplayValues(),records=[];
+    const current=raw,records=[];
     for(const x of eligible){const row=current[x.r-1];if(!row||mcCertSyncNorm_(row[0])!==x.id||mcCertSyncNorm_(row[7])!=='VERIFIED'){counts.skipped++;continue;}
       const details={};mcCertSyncFields_.forEach((k,j)=>details[k]=String(row[j]||'').trim());details.id=x.id;
       records.push({id:x.id,last4:x.last4,details,timeline:mcCertSyncTimeline_(details)});
     }
-    for(let i=0;i<records.length;i+=10){const result=mcCertSyncRequest_('/publish',{records:records.slice(i,i+10)});counts.published+=result.published;counts.unchanged+=result.unchanged;counts.publishSkipped+=result.skipped;}
+    const saved=props.getProperties(), updates={};counts.cached=0;
+    for(let i=0;i<records.length;i+=10){
+      const batch=records.slice(i,i+10), key='MC_CERT_BATCH_'+i,hash=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(batch),Utilities.Charset.UTF_8)), prev=JSON.parse(saved[key]||'{}');
+      if(prev.hash===hash && Date.now()-prev.at<3600000){counts.cached+=batch.length;continue;}
+      props.deleteProperty(key);
+      const result=mcCertSyncRequest_('/publish',{records:batch});
+      if(result.published+result.unchanged+result.skipped!==batch.length)throw Error('Incomplete batch');
+      counts.published+=result.published;counts.unchanged+=result.unchanged;counts.publishSkipped+=result.skipped;
+      if(!result.skipped)updates[key]=JSON.stringify({hash,at:Date.now()});
+    }
+    if(scheduled)updates.MC_CERT_SLOT=slot;
+    if(Object.keys(updates).length)props.setProperties(updates);
     props.setProperty('CERT_SYNC_LAST_SUCCESS',new Date().toISOString());console.log(JSON.stringify(counts));return counts;
   }finally{lock.releaseLock();}
 }
 function mcCertSyncDryRun(){return mcCertSyncRun_(true);}
-function mcCertSyncTick(){return mcCertSyncRun_(false);}
+function mcCertSyncTick(e){return mcCertSyncRun_(false,!!e);}
 function mcCertSyncEdited(e){if(e&&e.range&&e.range.getSheet().getName()==='Sheet1'&&e.range.getColumn()<=18&&e.range.getLastRow()>=2)return mcCertSyncTick();}
 function mcCertSyncInstall(){
   const p=PropertiesService.getScriptProperties();
   const preflight=mcCertSyncDryRun();if(preflight.ok===false||preflight.eligible===0)throw Error('Dry run not ready');
   const ss=SpreadsheetApp.openById(p.getProperty('CERT_MASTER_ID'));
   for(const trigger of ScriptApp.getProjectTriggers())if(['mcCertSyncTick','mcCertSyncEdited'].includes(trigger.getHandlerFunction()))ScriptApp.deleteTrigger(trigger);
-  ScriptApp.newTrigger('mcCertSyncTick').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('mcCertSyncTick').timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger('mcCertSyncEdited').forSpreadsheet(ss).onEdit().create();
   return mcCertSyncTick();
 }
