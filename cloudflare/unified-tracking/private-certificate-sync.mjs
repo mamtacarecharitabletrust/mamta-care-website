@@ -42,6 +42,22 @@ export function fact(row) {
 export function validRecord(x) {
   return x&&REG.test(x.id)&&/^\d{4}$/.test(x.last4)&&x.details&&Object.keys(x.details).length===fields.length&&fields.every(k=>typeof x.details[k]==='string'&&x.details[k].length<=500)&&x.details.id===x.id&&norm(x.details.status)==='VERIFIED'&&Array.isArray(x.timeline)&&x.timeline.length<=16&&x.timeline.every(t=>typeof t==='string'&&t.length<=180);
 }
+// Preserve confirmed milestones against blank, estimated or backwards snapshots.
+const stageRanks={
+ hairReceived:v=>/^(HAIR )?(RECIVED|RECEIVED)$/.test(v)?2:0,
+ transit:v=>/^RECEIVED AT FABRICATION CENT(ER|RE)$/.test(v)?2:v==='IN TRANSIT'?1:0,
+ processing:v=>v==='PROCESSING COMPLETED'?2:v==='UNDER PROCESSING'?1:0,
+ making:v=>/^(COMPLETED|WIG MAKING COMPLETED)$/.test(v)?2:/^WIG MAKING IN (PROGESS|PROGRESS|PROCESS)$/.test(v)?1:0,
+ implantation:v=>v==='HAIR IMPLANTED INTO WIG'?2:/^HAIR IMPLANTATION( IN PROCESS)?$/.test(v)?1:0,
+ completion:v=>v==='WIG COMPLETED'?2:0,
+ final:v=>/^(COMPLETED|DONATED)$/.test(v)?2:0
+};
+export function regresses(prior,next) {
+ if(!prior)return false;
+ return Object.entries(stageRanks).some(([k,rank])=>rank(norm(prior[k]))>rank(norm(next[k])))||
+  ['receivedDate','centre'].some(k=>String(prior[k]||'').trim()&&!String(next[k]||'').trim());
+}
+
 async function readBounded(request) {
   const reader=request.body?.getReader();if(!reader)throw Error('body');
   const chunks=[];let size=0;for(;;){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>250000){await reader.cancel();throw Error('size');}chunks.push(value);}
@@ -58,7 +74,7 @@ export default {async fetch(request,env) {
     }
     if(path!=='/publish')return reply({ok:false},404);
     const body=await readBounded(request);const rows=body.records;
-    if(!Array.isArray(rows)||rows.length>100||new Set(rows.map(x=>x?.id)).size!==rows.length||!rows.every(validRecord))return reply({ok:false,error:'Invalid batch'},400);
+    if(!Array.isArray(rows)||rows.length>10||new Set(rows.map(x=>x?.id)).size!==rows.length||!rows.every(validRecord))return reply({ok:false,error:'Invalid batch'},400);
     let published=0,unchanged=0,skipped=0;
     for(const x of rows){
       const current=(await env.DB.prepare("SELECT d.full_name,d.phone,d.verification_status,d.followup_status,CASE WHEN b.donor_id IS NULL THEN 0 ELSE 1 END archived FROM donors d LEFT JOIN mc_donor_recycle b ON b.donor_id=d.id WHERE upper(trim(d.registration_id))=? LIMIT 2").bind(x.id).all()).results||[];
@@ -66,7 +82,11 @@ export default {async fetch(request,env) {
       if(current.length>1||current.some(d=>d.archived||/^(EXPIRED|CANCELLED|REJECTED)$/.test(norm(d.followup_status))||norm(d.verification_status)!=='VERIFIED'||norm(d.full_name)!==norm(x.details.donor)||last4(d.phone)!==x.last4)||(!current.length&&!prev)||prev&&prev.phone_last4!==x.last4){skipped++;continue;}
       const prior=prev?.details?JSON.parse(prev.details):null;
       if(prior&&(norm(prior.id)!==x.id||norm(prior.donor)!==norm(x.details.donor))){skipped++;continue;}
-      const details=JSON.stringify(x.details),timeline=JSON.stringify(x.timeline);
+      if(regresses(prior,x.details)){skipped++;continue;}
+      const historical=prev?JSON.parse(prev.timeline):[];
+      const nextTimeline=[...x.timeline];
+      if(historical.includes('Hair in transit')&&nextTimeline.some(v=>v.startsWith('Received at fabrication centre'))&&!nextTimeline.includes('Hair in transit')){const i=nextTimeline.findIndex(v=>v.startsWith('Received at fabrication centre'));nextTimeline.splice(i,0,'Hair in transit');}
+      const details=JSON.stringify(x.details),timeline=JSON.stringify(nextTimeline);
       if(prev?.timeline===timeline&&prev?.details===details){unchanged++;continue;}
       // Never remove records; conditional statements prevent stale concurrent writes.
       const h=prev?env.DB.prepare('UPDATE mc_public_historical_tracking SET timeline=? WHERE registration_id=? AND phone_last4=? AND timeline=?').bind(timeline,x.id,x.last4,prev.timeline):env.DB.prepare('INSERT INTO mc_public_historical_tracking(registration_id,phone_last4,timeline) VALUES(?,?,?) ON CONFLICT(registration_id) DO NOTHING').bind(x.id,x.last4,timeline);
