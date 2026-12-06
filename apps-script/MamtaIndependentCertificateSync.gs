@@ -104,7 +104,7 @@ function mcCertSyncRun_(dryRun){
       const details={};mcCertSyncFields_.forEach((k,j)=>details[k]=String(row[j]||'').trim());details.id=x.id;
       records.push({id:x.id,last4:x.last4,details,timeline:mcCertSyncTimeline_(details)});
     }
-    for(let i=0;i<records.length;i+=40){const result=mcCertSyncRequest_('/publish',{records:records.slice(i,i+40)});counts.published+=result.published;counts.unchanged+=result.unchanged;counts.publishSkipped+=result.skipped;}
+    for(let i=0;i<records.length;i+=10){const result=mcCertSyncRequest_('/publish',{records:records.slice(i,i+10)});counts.published+=result.published;counts.unchanged+=result.unchanged;counts.publishSkipped+=result.skipped;}
     props.setProperty('CERT_SYNC_LAST_SUCCESS',new Date().toISOString());console.log(JSON.stringify(counts));return counts;
   }finally{lock.releaseLock();}
 }
