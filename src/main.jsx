@@ -7,7 +7,7 @@ import './styles/website-updates.css';
 import './styles/global.css';
 const origin = 'https://mamta-care-website.vercel.app';
 const pages = {
-  '/': ['Hair Donation in India for Cancer Patients | Mamta Care', 'Mamta Care Charitable Trust is a women-led NGO helping donors across India donate hair for wigs for cancer patients. Register online, arrange collection or courier, and track your donation.'],
+  '/': ['Hair Donation in India for Cancer Patients | Mamta Care Charitable Trust', 'Mamta Care Charitable Trust is a women-led NGO helping donors across India donate hair for wigs for cancer patients. Register online, arrange collection or courier, and track your donation.'],
   '/about': ['About Mamta Care Charitable Trust | Hair Donation NGO India', 'Learn about Mamta Care Charitable Trust, its mission and support for people affected by cancer.'],
   '/hair-donation': ['How to Donate Hair for Cancer Patients | Mamta Care', 'Learn how to donate hair through Mamta Care, including the 14-inch requirement, haircut or head shave, doorstep collection and courier options across India.'],
   '/hair-registration': ['Hair Donation Registration | Mamta Care Charitable Trust', 'Register your hair donation with Mamta Care and follow the donation instructions.'],
