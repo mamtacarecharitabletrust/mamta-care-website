@@ -537,7 +537,11 @@ function Layout({ children }) {
 
           <p>
 
+            <a href="/hair-donation/india">Hair donation in India</a>
+            <br />
             <a href="/hair-donation/hyderabad">Hair donation in Hyderabad</a>
+            <br />
+            <a href="/te/hair-donation/hyderabad" lang="te">హైదరాబాద్‌లో జుట్టు దానం</a>
             <br />
             <Link to="/about">
 
@@ -916,7 +920,7 @@ function Home() {
               variants={fadeUp}
             >
               A simple haircut can become confidence, dignity and hope
-              for someone experiencing hair loss during cancer treatment.
+              for someone experiencing hair loss during cancer treatment. Mamta Care helps donors across India arrange hair donation through doorstep collection where available or courier.
             </motion.p>
 
             <motion.div
@@ -953,7 +957,7 @@ function Home() {
                 <span className="track-arrow">↗</span>
               </motion.a>
               <a className="btn hero-secondary" href="/courier-my-hair">Courier my hair</a>
-              <a className="btn hero-secondary" href="/hair-donation/india">Find hair donation by city</a>
+              <a className="btn hero-secondary" href="/hair-donation/india">Hair donation across India</a>
             </motion.div>
 
             <TrustNotice />
@@ -4202,7 +4206,9 @@ function HairDonation() {
             Register Hair Donation
 
           </a>
-          <p><a href="/hair-donation/india">Find doorstep hair donation and courier options by city</a></p>
+          <p>For hair donation to help cancer patients, prepare at least 14 usable inches of clean, dry hair, excluding split ends. Register before your haircut or voluntary head shave, and contact our team to confirm collection or courier arrangements.</p>
+          <p><a href="/hair-donation/india">Hair donation in India: requirements, collection and courier guide</a></p>
+          <p><a href="/hair-donation/hyderabad">Hyderabad hair donation guide</a> · <a href="/te/hair-donation/hyderabad" lang="te">తెలుగు</a> · <Link to="/wig-making-process">How donated hair becomes wigs</Link></p>
 
         </div>
 
