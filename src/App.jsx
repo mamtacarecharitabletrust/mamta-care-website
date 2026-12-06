@@ -920,7 +920,7 @@ function Home() {
               variants={fadeUp}
             >
               A simple haircut can become confidence, dignity and hope
-              for someone experiencing hair loss during cancer treatment. Mamta Care helps donors across India arrange hair donation through doorstep collection where available or courier.
+              for someone experiencing hair loss during cancer treatment. Mamta Care helps donors across India arrange hair donation through doorstep collection where available or courier.{" "}<a href="/hair-donation/hyderabad" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "0.2em" }}>Hair donation in Hyderabad and Secunderabad</a>{" "}·{" "}<a href="/te/hair-donation/hyderabad" lang="te" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "0.2em" }}>తెలుగు</a>.
             </motion.p>
 
             <motion.div
