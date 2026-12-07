@@ -347,7 +347,7 @@ export default function HairDonationRegistration() {
     let active = true;
     let count = 0;
     const poll = async () => {
-      if (!active || count >= 48) return;
+      if (!active || count >= 120) return;
       count++;
       await checkRegistrationStatus();
     };
@@ -527,7 +527,7 @@ export default function HairDonationRegistration() {
           <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />
           <div><strong>Finalizing your registration…</strong><span>Your official registration number will appear automatically once confirmed. Please keep this page open.</span></div>
         </div>
-        {receiptConfirmed ? <p>Your details and both photographs have been received securely. Your official registration number is being generated. Please do not register again.</p> : <p>We are securely confirming your original application. Please do not start a second registration.</p>}
+        {receiptConfirmed ? <p>Your details and both photographs have been received securely. No administrator photo approval is required. Your official registration number is being generated. Please do not register again.</p> : <p>We are securely confirming your original application. Please do not start a second registration.</p>}
         {canRetry && <>
           <p>Registration is taking longer than usual. Your official registration number has not yet been confirmed.</p>
           <div className="mchr-contact-instruction"><strong>Need assistance?</strong><a href="tel:+918500012190">Call Mamta Care: +91 85000 12190</a></div>
