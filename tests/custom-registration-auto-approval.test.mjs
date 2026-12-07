@@ -24,12 +24,12 @@ test("custom website registration remains the user-facing form, never Google For
 });
 test("donor never sees administrator photo approval on pending registration",()=>{
  assert.doesNotMatch(ui,/Your registration needs Administrator review/);
- assert.match(ui,/Your application is saved/);
+ assert.match(ui,/Finalizing your registration/); assert.match(ui,/Your details and both photographs have been received securely/);
  assert.match(ui,/No administrator photo approval is required/);
  assert.match(ui,/checkRegistrationStatus/);
  assert.match(ui,/retryOriginalSubmission/);
  assert.match(ui,/requestId\.current/);
- assert.match(ui,/47[0]{3}/);
+ assert.match(ui,/90000/);
 });
 test("custom registration redirects only to its existing Cloudflare Worker, with safe status proxy",()=>{
  assert.ok(routes.rewrites.some(x=>x.source==="/api/hair-registration"&&x.destination.endsWith("/api/register")));
