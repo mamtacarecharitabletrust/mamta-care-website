@@ -11,11 +11,11 @@ test("the existing secure donor form, original submission endpoint and photo fie
  assert.match(app,/hairDonationForm:\s*"\/hair-registration"/);
  assert.match(ui,/function HairDonationRegistration/);
  assert.match(ui,/\/api\/hair-registration/);
- assert.match(ui,/\/api\/hair-registration-status\?submission_uuid=/);
+ assert.match(ui,/\/api\/hair-registration-status/); assert.match(ui,/\?submission_uuid=/);
  assert.match(ui,/submission_uuid:\s*requestId\.current/);
  assert.match(ui,/body\.append\("front",files\.front\)/);
  assert.match(ui,/body\.append\("back",files\.back\)/);
- assert.match(ui,/const token = window\.turnstile/);
+ assert.match(ui,/const token = await freshSecurityToken\(\)/); assert.match(ui,/body\.set\("turnstile", await freshSecurityToken\(true\)\)/);
  assert.match(ui,/const \[step, setStep\] = useState\(1\)/);
  assert.match(ui,/const \[method, setMethod\] = useState\("haircut"\)/);
  assert.ok(routes.rewrites.some(r=>r.source==="/api/hair-registration" && r.destination.endsWith("/api/register")));
@@ -34,14 +34,14 @@ test("donors see a circular loading animation during the original submission",()
 
 test("pending official registration shows saved-photo receipt, not a false completed number",()=>{
  assert.match(ui,/syncPending \? <section className="mchr-panel mchr-pending"/);
- assert.match(ui,/receiptConfirmed \? <>/);
+ assert.match(ui,/receiptConfirmed \? <p>/);
  assert.match(ui,/setReceiptConfirmed\(result\?\.photos_received === true\)/);
  assert.match(ui,/response\.ok && result\?\.ok === true && result\?\.photos_received === true/);
- assert.match(ui,/Confirming your application receipt/);
+ assert.match(ui,/Finalizing your registration/); assert.match(ui,/Your official registration number will appear automatically/);
  assert.match(ui,/if \(receiptConfirmed\) return/);
- assert.match(ui,/You do not need to register again or keep this page open/);
+ assert.match(ui,/Please do not register again/); assert.match(ui,/Please do not start a second registration/);
  assert.match(ui,/className="mchr-success-icon" aria-hidden="true"/);
- assert.match(ui,/Your saved submission reference/);
+ assert.match(ui,/Technical reference for support only/); assert.doesNotMatch(ui,/Check my application/); assert.match(ui,/status\.status === 404 && !retried/);
  assert.match(ui,/checkRegistrationStatus/);
  assert.match(ui,/window\.setInterval\(poll, 5000\)/);
  assert.match(ui,/No administrator photo approval is required/);
