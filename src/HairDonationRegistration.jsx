@@ -302,8 +302,8 @@ export default function HairDonationRegistration() {
   // remain issued by the existing private registration bridge, never this browser.
   // Server-side Cloudflare feature/security gates remain authoritative.
   const requestId = useRef(null);
-  // Only switch routes after a transport failure; the donor explicitly retries the same UUID.
-  const directRegistration = useRef(false);
+  // The official Worker is the primary route, avoiding an unnecessary upload proxy.
+  const directRegistration = useRef(true);
   const checkRegistrationStatus = async () => {
     if (!requestId.current || statusInFlight.current) return false;
     statusInFlight.current=true;
@@ -353,7 +353,7 @@ export default function HairDonationRegistration() {
     };
     poll();
     const interval = window.setInterval(poll, 5000);
-    const retry = window.setTimeout(() => { if (active) setCanRetry(true); }, 47000);
+    const retry = window.setTimeout(() => { if (active) setCanRetry(true); }, 90000);
     return () => { active = false; window.clearInterval(interval); window.clearTimeout(retry); };
   }, [syncPending, finished]);
 
@@ -419,7 +419,7 @@ export default function HairDonationRegistration() {
       body.append("front",files.front); body.append("back",files.back);
       if(frontPhotoCheck.proof)body.append("front_photo_proof",frontPhotoCheck.proof);
       attempted.current = true;
-      const postRegistration = async () => {
+      const postRegistration = async (retried = false) => {
         const controller = new AbortController();
         const timeout = window.setTimeout(() => controller.abort(), 45000);
         try {
@@ -427,11 +427,21 @@ export default function HairDonationRegistration() {
             ? await fetch("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/register", {method:"POST",body,credentials:"omit",signal:controller.signal})
             : await fetch("/api/hair-registration", {method:"POST",body,signal:controller.signal});
         } catch (error) {
-          // A transport failure does not prove the server rejected the original request.
-          // Check its existing UUID first; never automatically post another application.
+          // Confirm the original reference before retrying. Both routes use the
+          // same authoritative Worker, same UUID and a fresh single-use security token.
           directRegistration.current = !directRegistration.current;
+          const statusController = new AbortController();
+          const statusTimeout = window.setTimeout(() => statusController.abort(), 10000);
+          try {
+            const status = await fetch("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/registration-status?submission_uuid=" + encodeURIComponent(requestId.current), {cache:"no-store",credentials:"omit",signal:statusController.signal});
+            if (status.ok) return status;
+            if (status.status === 404 && !retried) {
+              body.set("turnstile", await freshSecurityToken(true));
+              return await postRegistration(true);
+            }
+          } catch {} finally { window.clearTimeout(statusTimeout); }
           setReceiptConfirmed(false); setCanRetry(false); setSyncPending(true); setError("");
-          setUploadState("The connection was interrupted. We are checking your original application. Your details and photos are retained.");
+          setUploadState("We are automatically finalizing your original registration.");
           return null;
         } finally {
           window.clearTimeout(timeout);
@@ -454,6 +464,11 @@ export default function HairDonationRegistration() {
         setUploadState("We are confirming your original submission. Please do not register again.");
         setSyncPending(true); setCanRetry(false); setError("");
         try { window.turnstile?.reset?.(widgetId.current); } catch {}
+        return;
+      }
+      if (res.status >= 500 && (result?.retryable || !result)) {
+        setReceiptConfirmed(false); setCanRetry(false); setSyncPending(true); setError("");
+        setUploadState("We are automatically checking your original registration.");
         return;
       }
       if(result?.code==="FRONT_PHOTO_REJECTED"){
@@ -508,31 +523,16 @@ export default function HairDonationRegistration() {
         <Link className="mchr-secondary" to="/track">Track my donation</Link>
         <Link className="mchr-secondary" to="/">Return to website</Link>
       </section> : syncPending ? <section className="mchr-panel mchr-pending" role="status" aria-live="polite">
-        {receiptConfirmed ? <>
-          <span className="mchr-success-icon" aria-hidden="true">✓</span>
-          <h2>Application received</h2>
-          <p><strong>Thank you for choosing Mamta Care Charitable Trust.</strong></p>
-          <p>Your hair donation application and both photographs have been securely received. No administrator photo approval is required.</p>
-          <p>You are not just donating hair — you are gifting confidence, dignity and hope to someone undergoing cancer treatment.</p>
-          <p>Your official registration number is being finalized. It will appear here when available, and your confirmation email follows our existing registration process. You do not need to register again or keep this page open.</p>
-          <div className="mchr-contact-instruction">
-            <strong>Need assistance? Reach out to us.</strong>
-            <a href="tel:+918500012190">Call Mamta Care: +91 85000 12190</a>
-          </div>
-          <p><strong>Women-led NGO · PAN India Hair Donation Initiative</strong></p>
-          <p>Together, we donate confidence.</p>
-          <details className="mchr-note"><summary>Support reference</summary><p>Your saved submission reference (not the registration ID): <strong>{requestId.current}</strong></p></details>
-          <Link className="mchr-secondary" to="/">Return to website</Link>
-        </> : <>
-          <h2>Confirming your application receipt</h2>
-          <p>We are checking whether your details and photographs were securely received. Please do not create a second application.</p>
-          <p className="mchr-note">Support reference (not the registration ID): <strong>{requestId.current}</strong></p>
-          <p>{uploadState}</p>
+        <div className="mchr-submitting-progress" role="status" aria-live="polite" aria-busy="true">
+          <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />
+          <div><strong>Finalizing your registration…</strong><span>Your official registration number will appear automatically once confirmed. Please keep this page open.</span></div>
+        </div>
+        {receiptConfirmed ? <p>Your details and both photographs have been received securely. Your official registration number is being generated. Please do not register again.</p> : <p>We are securely confirming your original application. Please do not start a second registration.</p>}
+        {canRetry && <>
+          <p>Registration is taking longer than usual. Your official registration number has not yet been confirmed.</p>
           <div className="mchr-contact-instruction"><strong>Need assistance?</strong><a href="tel:+918500012190">Call Mamta Care: +91 85000 12190</a></div>
-          <div className="mchr-footer-actions">
-            <button type="button" className="mchr-secondary" disabled={statusChecking} onClick={checkRegistrationStatus}>{statusChecking ? "Confirming receipt…" : "Check my application"}</button>
-            {canRetry && <button type="button" className="mchr-primary" onClick={retryOriginalSubmission}>Retry this same submission safely</button>}
-          </div>
+          {!receiptConfirmed && <button type="button" className="mchr-primary" disabled={statusChecking} onClick={retryOriginalSubmission}>Retry registration securely</button>}
+          <details className="mchr-note"><summary>Technical reference for support only</summary><p>{requestId.current}</p></details>
         </>}
       </section> : <>
         <nav aria-label="Hair donation registration steps" className="mchr-steps">
