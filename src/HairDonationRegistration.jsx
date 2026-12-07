@@ -302,12 +302,27 @@ export default function HairDonationRegistration() {
   // remain issued by the existing private registration bridge, never this browser.
   // Server-side Cloudflare feature/security gates remain authoritative.
   const requestId = useRef(null);
+  // Only switch routes after a transport failure; the donor explicitly retries the same UUID.
+  const directRegistration = useRef(false);
   const checkRegistrationStatus = async () => {
     if (!requestId.current || statusInFlight.current) return false;
     statusInFlight.current=true;
     setStatusChecking(true);
     try {
-      const response = await fetch("/api/hair-registration-status?submission_uuid=" + encodeURIComponent(requestId.current), {cache:"no-store"});
+      const query = "?submission_uuid=" + encodeURIComponent(requestId.current);
+      const getStatus = async (url) => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        try { return await fetch(url,{cache:"no-store",credentials:"omit",signal:controller.signal}); }
+        finally { window.clearTimeout(timeout); }
+      };
+      let response;
+      try {
+        response = await getStatus("/api/hair-registration-status" + query);
+        if (response.status >= 500) throw new Error("Status proxy unavailable");
+      } catch {
+        response = await getStatus("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/registration-status" + query);
+      }
       const result = await response.json().catch(() => null);
       if (response.ok && result?.ok === true && result?.registered && result?.registration_id) {
         setTestResult({registration_id:result.registration_id});
@@ -347,7 +362,7 @@ export default function HairDonationRegistration() {
     if (receiptConfirmed) return;
     attempted.current = false;
     setSyncPending(false); setCanRetry(false); setError("");
-    setUploadState("Retrying the original registration reference securely");
+    setUploadState("Retrying the original registration reference securely. Your details and photos are retained.");
     tokenIssuedAt.current = 0;
     try { if (widgetId.current !== null) window.turnstile?.reset?.(widgetId.current); } catch {}
   };
@@ -404,14 +419,34 @@ export default function HairDonationRegistration() {
       body.append("front",files.front); body.append("back",files.back);
       if(frontPhotoCheck.proof)body.append("front_photo_proof",frontPhotoCheck.proof);
       attempted.current = true;
-      let res = await fetch("/api/hair-registration", {method:"POST",body});
+      const postRegistration = async () => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 45000);
+        try {
+          return directRegistration.current
+            ? await fetch("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/register", {method:"POST",body,credentials:"omit",signal:controller.signal})
+            : await fetch("/api/hair-registration", {method:"POST",body,signal:controller.signal});
+        } catch (error) {
+          // A transport failure does not prove the server rejected the original request.
+          // Check its existing UUID first; never automatically post another application.
+          directRegistration.current = !directRegistration.current;
+          setReceiptConfirmed(false); setCanRetry(false); setSyncPending(true); setError("");
+          setUploadState("The connection was interrupted. We are checking your original application. Your details and photos are retained.");
+          return null;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      };
+      let res = await postRegistration();
+      if (!res) return;
       let result = await res.json().catch(() => null);
       // Retry only the backend's explicit pre-intake security rejection, never an ambiguous upload failure.
       if ((res.status === 403 && (result?.error === "Security check rejected" || result?.code === "SECURITY_TOKEN_RETRY")) ||
           (res.status === 503 && result?.error === "Security check temporarily unavailable")) {
         setUploadState("Refreshing security verification and retrying the original submission");
         body.set("turnstile", await freshSecurityToken(true));
-        res = await fetch("/api/hair-registration", {method:"POST",body});
+        res = await postRegistration();
+        if (!res) return;
         result = await res.json().catch(() => null);
       }
       if (res.ok && result?.ok === true && (res.status === 202 || result?.pending === true) && !result?.registration_id) {
