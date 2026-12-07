@@ -42,6 +42,10 @@
       "destination": "https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/registration-status"
     },
     {
+      "source": "/hair-donation",
+      "destination": "/donation-guide.html"
+    },
+    {
       "source": "/hair-donation/hyderabad",
       "destination": "/regional-guides/hyderabad-en.html"
     },
