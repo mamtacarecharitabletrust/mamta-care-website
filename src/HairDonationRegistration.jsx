@@ -309,7 +309,20 @@ export default function HairDonationRegistration() {
     statusInFlight.current=true;
     setStatusChecking(true);
     try {
-      const response = await fetch("/api/hair-registration-status?submission_uuid=" + encodeURIComponent(requestId.current), {cache:"no-store"});
+      const query = "?submission_uuid=" + encodeURIComponent(requestId.current);
+      const getStatus = async (url) => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
+        try { return await fetch(url,{cache:"no-store",credentials:"omit",signal:controller.signal}); }
+        finally { window.clearTimeout(timeout); }
+      };
+      let response;
+      try {
+        response = await getStatus("/api/hair-registration-status" + query);
+        if (response.status >= 500) throw new Error("Status proxy unavailable");
+      } catch {
+        response = await getStatus("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/registration-status" + query);
+      }
       const result = await response.json().catch(() => null);
       if (response.ok && result?.ok === true && result?.registered && result?.registration_id) {
         setTestResult({registration_id:result.registration_id});
@@ -407,10 +420,12 @@ export default function HairDonationRegistration() {
       if(frontPhotoCheck.proof)body.append("front_photo_proof",frontPhotoCheck.proof);
       attempted.current = true;
       const postRegistration = async () => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 45000);
         try {
           return directRegistration.current
-            ? await fetch("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/register", {method:"POST",body,credentials:"omit"})
-            : await fetch("/api/hair-registration", {method:"POST",body});
+            ? await fetch("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/register", {method:"POST",body,credentials:"omit",signal:controller.signal})
+            : await fetch("/api/hair-registration", {method:"POST",body,signal:controller.signal});
         } catch (error) {
           // A transport failure does not prove the server rejected the original request.
           // Check its existing UUID first; never automatically post another application.
@@ -418,6 +433,8 @@ export default function HairDonationRegistration() {
           setReceiptConfirmed(false); setCanRetry(false); setSyncPending(true); setError("");
           setUploadState("The connection was interrupted. We are checking your original application. Your details and photos are retained.");
           return null;
+        } finally {
+          window.clearTimeout(timeout);
         }
       };
       let res = await postRegistration();
