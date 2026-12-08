@@ -66,6 +66,10 @@
       "destination": "/regional-guides/india.html"
     },
     {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
