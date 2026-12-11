@@ -375,7 +375,7 @@ export default function HairDonationRegistration() {
     const onReturn = () => { if (document.visibilityState === "visible") poll(); };
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("online", onReturn);
-    const retry = window.setTimeout(() => { if (active) setCanRetry(true); }, 30000);
+    const retry = window.setTimeout(() => { if (active) setCanRetry(true); }, 90000);
     return () => { active = false; window.clearInterval(interval); window.clearTimeout(retry); document.removeEventListener("visibilitychange", onReturn); window.removeEventListener("online", onReturn); };
   }, [syncPending, finished]);
 
@@ -553,10 +553,10 @@ export default function HairDonationRegistration() {
           <div><strong>Finalizing your registration…</strong><span>Your official registration number will appear automatically once confirmed. You can refresh this tab without losing the confirmation.</span></div>
         </div>
         {receiptConfirmed ? <p>Your details and both photographs have been received securely. No administrator photo approval is required. Your official registration number is being generated. Please do not register again.</p> : <p>We are securely confirming your original application. Please do not start a second registration.</p>}
+          <button type="button" className="mchr-secondary" disabled={statusChecking} onClick={checkRegistrationStatus}>{statusChecking ? "Checking…" : "Check registration number now"}</button>
         {canRetry && <>
           <p>Registration is taking longer than usual. Your official registration number has not yet been confirmed.</p>
           <div className="mchr-contact-instruction"><strong>Need assistance?</strong><a href="tel:+918500012190">Call Mamta Care: +91 85000 12190</a></div>
-          <button type="button" className="mchr-secondary" disabled={statusChecking} onClick={checkRegistrationStatus}>{statusChecking ? "Checking…" : "Check registration number now"}</button>
           {!receiptConfirmed && (receiptNotFound || (files.front && files.back)) && <button type="button" className="mchr-primary" disabled={statusChecking} onClick={retryOriginalSubmission}>Retry registration securely</button>}
           <details className="mchr-note"><summary>Technical reference for support only</summary><p>{requestId.current}</p></details>
         </>}
