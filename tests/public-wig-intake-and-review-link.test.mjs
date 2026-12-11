@@ -71,6 +71,14 @@ test("migration is strictly additive; historic Wig Desk records untouched",()=>{
 
 test("public website routes Request a Free Wig to the existing Worker intake",()=>{
  const app=readFileSync("src/App.jsx","utf8");
- assert.match(app,/wigRequestForm:\s*"https:\/\/mamta-donor-desk-launch-new\.bharathairseva-in\.workers\.dev\/request-free-wig"/);
+ assert.match(app,/wigRequestForm:\s*"\/wig-assistance-preview-v7\.html"/);
+ const current=readFileSync("public/wig-assistance-preview-v7.html","utf8");
+ assert.match(current,/WIG_FORM_ENABLED=true/);
+ assert.match(current,/https:\/\/mamta-donor-desk-launch-new\.bharathairseva-in\.workers\.dev\/api\/public\/wig-v8/);
+ assert.match(current,/if\(photoCount\(\)!==4\)/);
+ assert.match(current,/if\(!token\)/);
+ assert.match(current,/privacy:!!\$\('consent1'\)\?\.checked/);
+ assert.match(current,/terms:!!\$\('consent2'\)\?\.checked&&!!\$\('consent3'\)\?\.checked/);
+ assert.match(current,/!result\.registration_id/);
  assert.doesNotMatch(app,/wigRequestForm:\s*"https:\/\/forms\.gle/);
 });

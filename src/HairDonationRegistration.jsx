@@ -240,6 +240,7 @@ export default function HairDonationRegistration() {
   const statusInFlight = useRef(false);
   const [canRetry, setCanRetry] = useState(false);
   const [statusChecking, setStatusChecking] = useState(false);
+  const [receiptNotFound, setReceiptNotFound] = useState(false);
   const frontGallery = useRef(null), frontCamera = useRef(null);
   const backGallery = useRef(null), backCamera = useRef(null);
   const refs = useMemo(() => ({ front: { gallery: frontGallery, camera: frontCamera }, back: { gallery: backGallery, camera: backCamera } }), []);
@@ -302,6 +303,22 @@ export default function HairDonationRegistration() {
   // remain issued by the existing private registration bridge, never this browser.
   // Server-side Cloudflare feature/security gates remain authoritative.
   const requestId = useRef(null);
+  // Only the opaque receipt reference is retained in this browser tab, never donor details or photos.
+  const receiptKey = "mc.registration.receipt.v1." + (driveId || "public");
+  const saveReceipt = () => {
+    try { if (requestId.current) sessionStorage.setItem(receiptKey, JSON.stringify({id:requestId.current, at:Date.now()})); } catch {}
+  };
+  const clearReceipt = () => { try { sessionStorage.removeItem(receiptKey); } catch {} };
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(receiptKey) || "null");
+      if (!saved || !/^[0-9a-f-]{36}$/i.test(saved.id) || !Number.isFinite(saved.at) || Date.now()-saved.at > 3600000) { clearReceipt(); return; }
+      requestId.current = saved.id;
+      setSyncPending(true);
+      setUploadState("Recovering your original registration confirmation securely.");
+    } catch { clearReceipt(); }
+  }, [receiptKey]);
+  const startAnotherRegistration = () => { clearReceipt(); window.location.reload(); };
   // The official Worker is the primary route, avoiding an unnecessary upload proxy.
   const directRegistration = useRef(true);
   const checkRegistrationStatus = async () => {
@@ -316,14 +333,16 @@ export default function HairDonationRegistration() {
         try { return await fetch(url,{cache:"no-store",credentials:"omit",signal:controller.signal}); }
         finally { window.clearTimeout(timeout); }
       };
-      let response;
+      let response, result;
       try {
-        response = await getStatus("/api/hair-registration-status" + query);
-        if (response.status >= 500) throw new Error("Status proxy unavailable");
-      } catch {
         response = await getStatus("https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/registration-status" + query);
+        result = await response.json().catch(() => null);
+        if (response.status >= 500 || !result || (response.ok && result.ok !== true)) throw new Error("Direct status unavailable");
+      } catch {
+        response = await getStatus("/api/hair-registration-status" + query);
+        result = await response.json().catch(() => null);
       }
-      const result = await response.json().catch(() => null);
+      setReceiptNotFound(response.status === 404 && result?.error === "Submission reference not found");
       if (response.ok && result?.ok === true && result?.registered && result?.registration_id) {
         setTestResult({registration_id:result.registration_id});
         setFinished(true); setSyncPending(false); setError("");
@@ -353,8 +372,11 @@ export default function HairDonationRegistration() {
     };
     poll();
     const interval = window.setInterval(poll, 5000);
+    const onReturn = () => { if (document.visibilityState === "visible") poll(); };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("online", onReturn);
     const retry = window.setTimeout(() => { if (active) setCanRetry(true); }, 90000);
-    return () => { active = false; window.clearInterval(interval); window.clearTimeout(retry); };
+    return () => { active = false; window.clearInterval(interval); window.clearTimeout(retry); document.removeEventListener("visibilitychange", onReturn); window.removeEventListener("online", onReturn); };
   }, [syncPending, finished]);
 
   const retryOriginalSubmission = () => {
@@ -419,6 +441,7 @@ export default function HairDonationRegistration() {
       body.append("front",files.front); body.append("back",files.back);
       if(frontPhotoCheck.proof)body.append("front_photo_proof",frontPhotoCheck.proof);
       attempted.current = true;
+      saveReceipt();
       const postRegistration = async (retried = false) => {
         const controller = new AbortController();
         const timeout = window.setTimeout(() => controller.abort(), 45000);
@@ -477,6 +500,7 @@ export default function HairDonationRegistration() {
       if (!res.ok || result?.ok !== true || !result?.registration_id) {
         throw new Error(result?.error || "Registration not confirmed. Contact Mamta Care before retrying.");
       }
+      saveReceipt();
       setTestResult({registration_id:result.registration_id});
       setUploadState("Registration received");
       setFinished(true);
@@ -522,16 +546,18 @@ export default function HairDonationRegistration() {
         <a className="mchr-secondary" href="/courier-my-hair">Courier my hair</a>
         <Link className="mchr-secondary" to="/track">Track my donation</Link>
         <Link className="mchr-secondary" to="/">Return to website</Link>
+        <button type="button" className="mchr-secondary" onClick={startAnotherRegistration}>Register another donor</button>
       </section> : syncPending ? <section className="mchr-panel mchr-pending" role="status" aria-live="polite">
         <div className="mchr-submitting-progress" role="status" aria-live="polite" aria-busy="true">
           <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />
-          <div><strong>Finalizing your registration…</strong><span>Your official registration number will appear automatically once confirmed. Please keep this page open.</span></div>
+          <div><strong>Finalizing your registration…</strong><span>Your official registration number will appear automatically once confirmed. You can refresh this tab without losing the confirmation.</span></div>
         </div>
         {receiptConfirmed ? <p>Your details and both photographs have been received securely. No administrator photo approval is required. Your official registration number is being generated. Please do not register again.</p> : <p>We are securely confirming your original application. Please do not start a second registration.</p>}
+          <button type="button" className="mchr-secondary" disabled={statusChecking} onClick={checkRegistrationStatus}>{statusChecking ? "Checking…" : "Check registration number now"}</button>
         {canRetry && <>
           <p>Registration is taking longer than usual. Your official registration number has not yet been confirmed.</p>
           <div className="mchr-contact-instruction"><strong>Need assistance?</strong><a href="tel:+918500012190">Call Mamta Care: +91 85000 12190</a></div>
-          {!receiptConfirmed && <button type="button" className="mchr-primary" disabled={statusChecking} onClick={retryOriginalSubmission}>Retry registration securely</button>}
+          {!receiptConfirmed && (receiptNotFound || (files.front && files.back)) && <button type="button" className="mchr-primary" disabled={statusChecking} onClick={retryOriginalSubmission}>Retry registration securely</button>}
           <details className="mchr-note"><summary>Technical reference for support only</summary><p>{requestId.current}</p></details>
         </>}
       </section> : <>
