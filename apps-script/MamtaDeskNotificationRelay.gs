@@ -20,7 +20,7 @@
  */
 const MCCT_NOTIFICATION_ORIGINAL_RESPONSES = '1IdEIAQEsaJ9QDmOQJiZ7C-rVHYZxDMvA8exoFxOBkWA';
 const MCCT_NOTIFICATION_LEDGER = 'MC_Desk_Notification_Dispatch_Ledger';
-const MCCT_NOTIFICATION_ALLOWED = ['FEEDBACK_EMAIL','EXPIRY_EMAIL'];
+const MCCT_NOTIFICATION_ALLOWED = ['FEEDBACK_EMAIL','EXPIRY_EMAIL','PROTECTION_LENGTH','PROTECTION_DUPLICATE','PROTECTION_DETAILS','PROTECTION_REVIEW','PROTECTION_FRAUD','PHOTO_CORRECTION','PHOTO_CORRECTION_RECEIVED'];
 
 function mcDeskNotificationReply_(value){
   return ContentService.createTextOutput(JSON.stringify(value))
@@ -79,6 +79,23 @@ function mcDeskNotificationTemplate_(p){
       ' within the applicable 30-day period. We are closing the inactive application so our team can focus on active donation requests. Your previous records will remain in Mamta Care history.\n\nTo register again, please use the official hair donation form:\nhttps://forms.gle/VpKSKJoichRqyTvH9\n\nIf you already donated or your hair is in transit, please contact us before re-registering so we can correct the status.\n\nMamta Care Charitable Trust\nContact: +91 8500012190'
     };
   }
+  const notices={
+    PROTECTION_LENGTH:['Hair donation application — insufficient hair length','Your application could not be approved because the hair does not meet our minimum length requirement of 14 inches, excluding split ends. You may apply again when eligible.'],
+    PROTECTION_DUPLICATE:['Hair donation application — duplicate registration','A duplicate application has been identified. Please continue using your existing registration or contact us for assistance.'],
+    PROTECTION_DETAILS:['Hair donation application — details require correction','We could not approve the application because its details require correction. Please contact us for assistance before reapplying.'],
+    PROTECTION_REVIEW:['Hair donation application — additional verification required','Your application requires additional administrative review. No final determination of misuse has been made. Please contact us to resolve the matter.'],
+    PROTECTION_FRAUD:['Administrative show cause notice — hair donation registration restriction','Following an administrative review, misuse of the application facility has been identified. Your application has been rejected and the associated contact details restricted until an authorized administrator lifts the restriction. Relevant records have been retained for administrative review. If you believe the decision is incorrect, please contact us to provide an explanation. This is an internal administrative notice.'],
+    PHOTO_CORRECTION_RECEIVED:['Updated hair donation photographs received','Your corrected photographs have been received for review. Your original registration ID remains unchanged. You do not need to register again.']
+  };
+  let pair=notices[p.kind];
+  if(p.kind==='PHOTO_CORRECTION'){
+    const token=String(p.correction_token||'');
+    if(!/^[a-f0-9]{64}$/i.test(token))throw Error('Invalid correction link');
+    const sides={front:'front',back:'back',both:'front and back'}[String(p.sides||'')];
+    if(!sides)throw Error('Invalid photograph selection');
+    pair=['Action required — update hair donation photographs','Please upload clear '+sides+' photographs using your private correction link:\nhttps://mamta-website-hair-registration.bharathairseva-in.workers.dev/photo-correction#token='+token+'\nThis link is valid for seven days and can be used successfully once. Your original registration ID will remain unchanged. Do not register again.'];
+  }
+  if(pair)return {subject:pair[0],body:'Dear '+first+',\n\nOfficial registration ID: '+id+'\n\n'+pair[1]+'\n\nMamata Care Charitable Trust\nContact: +91 8500012190'};
   throw Error('Unsupported notification kind');
 }
 function mcDeskNotificationRelayPost_(p){
@@ -96,7 +113,7 @@ function mcDeskNotificationRelayPost_(p){
       return response({ok:true,relay:'mamta_donor_notification_v1',
         configured:enabled,ready_send:enabled,
         remaining_recipients:Math.max(0,MailApp.getRemainingDailyQuota()),
-        ledger_exists:!!mcDeskNotificationLedger_(false)});
+        ledger_exists:!!mcDeskNotificationLedger_(false),supported_kinds:MCCT_NOTIFICATION_ALLOWED.slice()});
     }
     const id=String(p.outbox_id||'').trim();
     if(!/^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id))
