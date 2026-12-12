@@ -52,6 +52,7 @@ async function optimizeHairPhoto(file){
 
 const FRONT_PHOTO_API = "https://mamta-website-hair-registration.bharathairseva-in.workers.dev/api/front-photo-check";
 async function inspectFrontPhoto(file){
+  if (!WEBSITE_REGISTRATION_ENABLED) return {verdict:"UNAVAILABLE",proof:""}; // Never upload photos during isolated preview.
   const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),18000);
   try{
     const body=new FormData();body.append("front",file);
@@ -73,7 +74,7 @@ function FormField({ title, required = true, children }) {
   return <label className="mchr-field"><span>{title}{required ? " *" : ""}</span>{children}</label>;
 }
 
-const WEBSITE_REGISTRATION_ENABLED = true; // Server still checks Cloudflare registration and integration gates.
+const WEBSITE_REGISTRATION_ENABLED = false; // Isolated preview only. Do not create donor records.
 const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const SECURITY_WAIT_MS = 20000;
 
