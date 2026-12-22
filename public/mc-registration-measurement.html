@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Registration measurement</title>
+</head><body>
+<script>
+'use strict';
+// Only accept a single fixed message from the production site's parent.
+// Never load a Google script in the registration document itself.
+const site = 'https://mamta-care-website.vercel.app';
+function receive(event) {
+  if (location.origin !== site || location.search || location.hash || window.parent === window ||
+      event.source !== window.parent || event.origin !== site ||
+      !['instagram','google','facebook','whatsapp','hyderabad_en','hyderabad_te','unknown'].includes(event.data)) return;
+  window.removeEventListener('message', receive);
+  const id = 'G-F311NXNCZT';
+  window.dataLayer = [];
+  function gtag(){ window.dataLayer.push(arguments); }
+  const page = {page_location:site+'/hair-registration', page_title:'Hair donation registration', page_referrer:''};
+  gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+  gtag('js',new Date());
+  gtag('config',id,{...page,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});
+  gtag('event','donor_registration_completed',{...page,send_to:id,registration_source:event.data});
+  const tag=document.createElement('script');
+  tag.async=true;
+  tag.referrerPolicy='no-referrer';
+  tag.src='https://www.googletagmanager.com/gtag/js?id='+id;
+  document.head.appendChild(tag);
+}
+window.addEventListener('message',receive);
+</script>
+</body></html>
