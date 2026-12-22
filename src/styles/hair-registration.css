@@ -39,6 +39,10 @@
 .mchr-field {display:flex;flex-direction:column;gap:7px;font-weight:700;color:#274b3f;font-size:13px;}
 .mchr-field input,.mchr-field select {width:100%;padding:13px 14px;min-height:47px;background:#fff;border:1px solid #cddad2;border-radius:11px;color:#1d3b32;outline-offset:2px;}
 .mchr-field input:focus,.mchr-field select:focus {outline:2px solid #237f62;border-color:#24795c;}
+.mchr-field [aria-invalid="true"] {border:2px solid #a12e27;}
+.mchr-field-error {color:#922b24;font-size:13px;font-weight:600;}
+.mchr-details-errors ul {margin:5px 0 0;padding-inline-start:21px;}
+.mchr-details-errors button {background:transparent;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:5px 0;text-align:start;}
 .mchr-note {border-radius:14px;background:#eaf4ef;color:#275a4b;padding:15px 16px;font-size:13px;line-height:1.65;margin:16px 0;}
 .mchr-form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:17px;}
 .mchr-photo-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}

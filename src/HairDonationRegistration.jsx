@@ -1,3 +1,4 @@
+import { checkDonorDetails, donorFields } from "./donorDetails.mjs";
 import TrustNotice from "./TrustNotice";
 import PhotoGuidance, { PHOTO_GUIDES_AI } from "./PhotoGuidance";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -221,6 +222,15 @@ export default function HairDonationRegistration() {
     hair_type: "", guidance: "", readiness: "", referral_source: "",
     voluntary: false, private_photos: false, terms_accepted: false, awareness: false,
   });
+  const detailsForm = useRef(null);
+  const [showDetailsErrors, setShowDetailsErrors] = useState(false);
+  const detailErrors = showDetailsErrors ? checkDonorDetails(values).errors : {};
+  const invalidFields = donorFields.filter(field => detailErrors[field.name]);
+  const focusDetail = name => {
+    const input = detailsForm.current?.elements.namedItem(name);
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center" });
+  };
   const [files, setFiles] = useState({ front: null, back: null });
   const [photoBusy, setPhotoBusy] = useState({front:false,back:false});
   const [frontPhotoCheck,setFrontPhotoCheck]=useState({verdict:"NONE",proof:""});
@@ -277,25 +287,39 @@ export default function HairDonationRegistration() {
   const validate = (current) => {
     if (driveInfo?.batches?.length && !driveInfo.batches.includes(schoolBatch)) return "Select your class or session batch.";
     if (driveId !== null && !driveInfo?.school) return driveInfo?.error || "Checking your institution drive…";
-    if (current === 2) {
-      if (!values.full_name.trim() || !/^[0-9]{10}$/.test(values.phone.replace(/\D/g, "")) ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()) ||
-        !values.gender || !values.city.trim() || !values.hair_type ||
-        !values.guidance || !values.readiness || !values.referral_source) {
-        return "Complete every required donor information field before continuing.";
-      }
-    }
     if ((current === 3 || current === 4) && (photoBusy.front || photoBusy.back)) return "Your photographs are being checked securely. Please try again.";
     if ((current === 3 || current === 4) && frontPhotoCheck.verdict === "REJECT") return "Please upload a front photograph showing your eyes, nose and mouth clearly.";
-    if (current === 4 && (!files.front || !files.back)) return "Select both required photographs before submitting.";
-    if (current === 3 && (!files.front || !files.back)) return "Select one front photograph and one back photograph.";
-    if (current === 4 && driveId && !driveConsent) return "An adult donor or a parent or guardian must confirm institution drive enrollment.";
-    if (current === 4 && (!values.voluntary || !values.private_photos || !values.terms_accepted)) return "Please accept the voluntary donation, privacy, and registration terms.";
+    if (current === 3 || current === 4) {
+      if (!files.front && !files.back) return "Add a front photograph and a back photograph.";
+      if (!files.front) return "Add your front photograph.";
+      if (!files.back) return "Add your back photograph.";
+    }
+    if (current === 4) {
+      const missing = [];
+      if (driveId && !driveConsent) missing.push("adult or guardian confirmation for this drive");
+      if (!values.voluntary) missing.push("voluntary hair donation");
+      if (!values.private_photos) missing.push("permission to use your photos and details for registration");
+      if (!values.terms_accepted) missing.push("acceptance of the hair donation registration terms");
+      if (missing.length) return "Please confirm " + missing.join(", ") + " before submitting.";
+    }
     return "";
   };
   const next = () => {
     const issue = validate(step);
     if (issue) { setError(issue); return; }
+    if (step === 2) {
+      // Some mobile autofill tools update the visible inputs without firing a change event.
+      const visible = Object.fromEntries(new FormData(detailsForm.current));
+      const { details, errors } = checkDonorDetails(visible);
+      const firstInvalid = Object.keys(errors)[0];
+      setValues(old => ({ ...old, ...(firstInvalid ? visible : details) }));
+      setShowDetailsErrors(Boolean(firstInvalid));
+      if (firstInvalid) {
+        setError("");
+        requestAnimationFrame(() => focusDetail(firstInvalid));
+        return;
+      }
+    }
     setError(""); if (step < 4) { setStep(step + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else submitTest();
   };
@@ -584,18 +608,33 @@ export default function HairDonationRegistration() {
             </>}
             {step === 2 && <>
               <StepTitle number="02" title="About you" help="Tell us about yourself once. We will complete the official Google Form in the background." />
-              <div className="mchr-form-grid">
-                <FormField title="Full name"><input autoComplete="name" value={values.full_name} onChange={e => set("full_name", e.target.value)} placeholder="Full name" /></FormField>
-                <FormField title="Contact number"><input type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={e => set("phone", e.target.value)} placeholder="10-digit mobile number" /></FormField>
-                <FormField title="Email address"><input type="email" autoComplete="email" value={values.email} onChange={e => set("email", e.target.value)} placeholder="name@example.com" /></FormField>
-                <FormField title="Gender"><select value={values.gender} onChange={e => set("gender", e.target.value)}><option value="">Select gender</option>{["FEMALE","MALE"].map(x => <option key={x}>{x}</option>)}</select></FormField>
-                
-                <FormField title="City"><input autoComplete="address-level2" value={values.city} onChange={e => set("city", e.target.value)} placeholder="e.g. Guntur" /></FormField>
-                <FormField title="Hair type"><select value={values.hair_type} onChange={e => set("hair_type", e.target.value)}><option value="">Select hair type</option>{["STRAIGHT","CURLY","WAVY","COILY","MIXED/COMBINATION"].map(x => <option key={x}>{x}</option>)}</select></FormField>
-                <FormField title="Need guidance on cutting and packing?"><select value={values.guidance} onChange={e => set("guidance", e.target.value)}><option value="">Select</option><option value="YES">Yes, please guide me</option><option value="ALREADY AWARE">Already aware</option></select></FormField>
-                <FormField title="Donation readiness"><select value={values.readiness} onChange={e => set("readiness", e.target.value)}><option value="">Select</option><option value="planning to donate">Planning to donate</option><option value="Already cut and ready to donate">Already cut and ready to donate</option><option value="Need guidance before cutting">Need guidance before cutting</option></select></FormField>
-                <FormField title="How did you hear about Mamta Care?"><select value={values.referral_source} onChange={e => set("referral_source", e.target.value)}><option value="">Select</option>{["INSTAGRAM","FACEBOOK","WHATSAPP","FRIENDS/FAMILY"].map(x => <option key={x}>{x}</option>)}</select></FormField>
-              </div>
+              <form id="mchr-donor-details" className="mchr-form-grid" ref={detailsForm} noValidate
+                onSubmit={event => { event.preventDefault(); next(); }}>
+                {donorFields.map(({ name, label, options, optionLabels, placeholder, type, autoComplete }) => {
+                  const id = "mchr-detail-" + name;
+                  const message = detailErrors[name];
+                  const control = {
+                    id, name, required: true, defaultValue: values[name],
+                    onChange: event => set(name, event.target.value),
+                    "aria-invalid": message ? true : undefined,
+                    "aria-describedby": message ? id + "-error" : undefined,
+                  };
+                  return <div key={name} className="mchr-field">
+                    <label htmlFor={id}>{label} *</label>
+                    {options ? <select {...control}>
+                      <option value="">{placeholder || "Select"}</option>
+                      {options.map(value => <option key={value} value={value}>{optionLabels?.[value] || value}</option>)}
+                    </select> : <input {...control} type={type || "text"} autoComplete={autoComplete} placeholder={placeholder} />}
+                    {message && <span id={id + "-error"} className="mchr-field-error">{message}</span>}
+                  </div>;
+                })}
+              </form>
+              {invalidFields.length > 0 && <div className="mchr-error mchr-details-errors">
+                <strong role="status">Please check {invalidFields.length === 1 ? "this field" : "these " + invalidFields.length + " fields"}.</strong>
+                <ul>{invalidFields.map(({ name, label }) => <li key={name}>
+                  <button type="button" onClick={() => focusDetail(name)}>{label}</button>
+                </li>)}</ul>
+              </div>}
             </>}
             {step === 3 && <>
               <StepTitle number="03" title="Two simple photos" help="Please take one picture with your hair in front, and one picture with your hair at the back." />
@@ -647,8 +686,8 @@ export default function HairDonationRegistration() {
             {uploadState !== "idle" && !submitting && <p role="status" className="mchr-note">{uploadState}</p>}
             {error && <p role="alert" className="mchr-error">{error}</p>}
             <div className="mchr-footer-actions">
-              <button type="button" className="mchr-secondary" onClick={() => step === 1 ? null : (setStep(step - 1), setError(""))} disabled={step === 1}>Back</button>
-              <button type="button" className="mchr-primary" onClick={next} disabled={submitting || attempted.current || ((step===3||step===4)&&(photoBusy.front||photoBusy.back||frontPhotoCheck.verdict==="REJECT")) || (step === 4 && !WEBSITE_REGISTRATION_ENABLED)}>{submitting ? "Submitting securely…" : step === 4 ? (WEBSITE_REGISTRATION_ENABLED ? "Submit my donation" : "Preview only — submissions disabled") : "Continue →"}</button>
+              <button type="button" className="mchr-secondary" onClick={() => step === 1 ? null : (setStep(step - 1), setShowDetailsErrors(false), setError(""))} disabled={step === 1}>Back</button>
+              <button type={step === 2 ? "submit" : "button"} form={step === 2 ? "mchr-donor-details" : undefined} className="mchr-primary" onClick={step === 2 ? undefined : next} disabled={submitting || attempted.current || ((step===3||step===4)&&(photoBusy.front||photoBusy.back||frontPhotoCheck.verdict==="REJECT")) || (step === 4 && !WEBSITE_REGISTRATION_ENABLED)}>{submitting ? "Submitting securely…" : step === 4 ? (WEBSITE_REGISTRATION_ENABLED ? "Submit my donation" : "Preview only — submissions disabled") : "Continue →"}</button>
             </div>
           </motion.section>
         </AnimatePresence>
