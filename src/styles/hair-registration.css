@@ -129,3 +129,11 @@
 @keyframes mchr-razor {0%,100%{transform:translate(-17px,-4px) rotate(-17deg)}48%{transform:translate(0,19px) rotate(12deg)}}
 @media(max-width:680px){.mchr{padding:15px 11px 50px}.mchr-top {gap:12px}.mchr-top img {width:56px;height:56px}.mchr-top h1 {font-size:25px}.mchr-top p {font-size:11px}.mchr-overline {font-size:9px!important}.mchr-panel {padding:18px;border-radius:17px}.mchr-steps div{flex-direction:column;gap:4px;text-align:center;padding:8px 2px;font-size:9px}.mchr-steps b{height:23px;width:23px;font-size:11px}.mchr-choices {gap:10px}.mchr-method-image {aspect-ratio:9 / 11;height:auto}.mchr-method-body {padding:12px}.mchr-method-body strong {font-size:14px}.mchr-method-body span {font-size:11px}.mchr-method-body strong small {margin-top:5px;font-size:9px}.mchr-form-grid {grid-template-columns:1fr}.mchr-photo-grid {grid-template-columns:1fr}.mchr-photo-sample {height:auto}.mchr-footer-actions {justify-content:space-between}.mchr-primary,.mchr-secondary {padding:10px 14px}.mchr-method-icon {width:30px;height:30px;font-size:21px}.mchr-razor{width:37px;height:37px;font-size:27px}.mchr-step-heading {gap:10px}.mchr-step-heading h2 {font-size:20px}.mchr-step-heading p{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.mchr *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Keep long choices inside narrow phone screens and avoid input focus zoom. */
+@media (max-width: 680px) {
+  .mchr-form-grid .mchr-field { min-width: 0; }
+  .mchr-field input, .mchr-field select { font-size: 16px; max-width: 100%; box-sizing: border-box; }
+  .mchr-details-errors button { min-height: 44px; text-align: left; }
+  .mchr-field input, .mchr-field select, .mchr-error { scroll-margin-block: 5rem; }
+}
