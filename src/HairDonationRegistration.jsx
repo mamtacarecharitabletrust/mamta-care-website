@@ -571,6 +571,7 @@ export default function HairDonationRegistration() {
         <Link className="mchr-secondary" to="/track">Track my donation</Link>
         <Link className="mchr-secondary" to="/">Return to website</Link>
         <button type="button" className="mchr-secondary" onClick={startAnotherRegistration}>Register another donor</button>
+        {driveId === null && testResult?.registration_id && <RegistrationMeasurement receipt={requestId.current} />}
       </section> : syncPending ? <section className="mchr-panel mchr-pending" role="status" aria-live="polite">
         <div className="mchr-submitting-progress" role="status" aria-live="polite" aria-busy="true">
           <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />
@@ -695,4 +696,48 @@ export default function HairDonationRegistration() {
       <p className="mchr-footnote">By submitting, you register your hair donation with Mamta Care Charitable Trust. Your official registration number is generated automatically by Mamta Care after a successful submission. <Link to="/">Return to Mamta Care website</Link>.</p>
     </div>
   </div>;
+}
+
+// Keep the optional measurement decision separate from registration and recovery.
+function registrationSource() {
+  try {
+    const source = new URLSearchParams(window.location.search).get('utm_source');
+    if (['instagram','google','facebook','whatsapp'].includes(source)) return source;
+    const ref = new URL(document.referrer);
+    if (ref.origin === window.location.origin) {
+      if (ref.pathname === '/hair-donation/hyderabad') return 'hyderabad_en';
+      if (ref.pathname === '/te/hair-donation/hyderabad') return 'hyderabad_te';
+    }
+    if (['www.google.com','google.com','www.google.co.in'].includes(ref.hostname)) return 'google';
+    if (['instagram.com','www.instagram.com','l.instagram.com'].includes(ref.hostname)) return 'instagram';
+    if (['facebook.com','www.facebook.com','l.facebook.com'].includes(ref.hostname)) return 'facebook';
+  } catch {}
+  return 'unknown';
+}
+
+function RegistrationMeasurement({receipt}) {
+  const [choice,setChoice] = useState(() => {
+    try {
+      if (!receipt || window.location.origin !== 'https://mamta-care-website.vercel.app' ||
+          localStorage.getItem('mc_public_analytics_v1') === 'no' ||
+          sessionStorage.getItem('mc.registration.choice') === receipt) return 'hide';
+      return 'ask';
+    } catch { return 'hide'; }
+  });
+  function decide(value) {
+    try {
+      // Local deduplication only. Never copy this reference into the measurement frame.
+      sessionStorage.setItem('mc.registration.choice',receipt);
+      setChoice(value);
+    } catch { setChoice('hide'); }
+  }
+  if (choice === 'hide') return null;
+  if (choice === 'allow') return <iframe hidden title="Optional registration measurement"
+    referrerPolicy="no-referrer" src="/mc-registration-measurement.html"
+    onLoad={e => e.currentTarget.contentWindow?.postMessage(registrationSource(),window.location.origin)} />;
+  return <aside>
+    <p>May we count this completed registration and its traffic source in Google Analytics? Google may use cookies and device information. Your choice has no effect on your registration. <a href="/privacy-policy.html">Privacy policy</a></p>
+    <button type="button" className="mchr-secondary" onClick={() => decide('allow')}>Allow this measurement</button>
+    <button type="button" className="mchr-secondary" onClick={() => decide('hide')}>No thanks</button>
+  </aside>;
 }
