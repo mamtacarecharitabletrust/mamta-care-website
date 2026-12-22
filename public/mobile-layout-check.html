@@ -1,0 +1,22 @@
+<!doctype html><meta name="robots" content="noindex"><title>Hyderabad mobile checks</title><style>iframe{border:0;display:block}body{font:18px sans-serif}</style><h1>Mobile layout checks</h1><div id="results"></div><div id="views"></div><script>
+async function check(page,width){
+ const frame=document.createElement('iframe'); frame.width=width;frame.height=790;
+ frame.title=page+' '+width;
+ const status=document.createElement('p');results.append(status);status.textContent=frame.title+' loading';
+ const loaded=new Promise(r=>frame.onload=r);
+ frame.src=page;views.append(frame);await loaded;
+ const doc=frame.contentDocument;
+ const pause=()=>new Promise(r=>setTimeout(r,850));
+ await pause();
+ let fits=()=>doc.documentElement.scrollWidth<=width;
+ const ok=fits();
+ if(page==='/hair-registration'){
+ const next=()=>Array.from(doc.querySelectorAll('button')).find(b=>b.innerText.includes('Continue'));
+ if(!next()){status.textContent=frame.title+' missing';return}
+ next().click(); await pause();next()?.click();await pause();
+ let fields=[...doc.querySelectorAll('[aria-invalid=true]')];
+ status.textContent=frame.title+' start fits '+ok+', details fit '+fits()+', errors '+fields.length+', focused '+doc.activeElement.name+', input '+(fields[0]?frame.contentWindow.getComputedStyle(fields[0]).fontSize:'missing')
+ }else status.textContent=frame.title+' fits '+ok+' register links '+doc.querySelectorAll('a[href="/hair-registration"]').length;
+}
+(async()=>{for(const page of ['/hair-donation/hyderabad','/te/hair-donation/hyderabad','/hair-registration'])await Promise.all([320,375,390,430].map(w=>check(page,w)))})()
+</script>
