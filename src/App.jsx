@@ -1,5 +1,6 @@
 import DonorAppreciations from "./DonorAppreciations";
 import TrustNotice from "./TrustNotice";
+import {ProductionHero, LanguageChooser, PublicJourney, WigPolicy} from "./ProductionHome";
 import React, { useRef, useState } from "react";
 import HairDonationRegistration from "./HairDonationRegistration";
 import DonationTracker from "./DonationTracker";
@@ -20,6 +21,7 @@ import {
 
 import {
   AnimatePresence,
+  MotionConfig,
   motion,
   useMotionValue,
   useScroll,
@@ -42,7 +44,6 @@ import humanitarianPhoto1 from "./assets/IMG-20260928-WA0013.jpg.jpeg";
 import humanitarianPhoto2 from "./assets/IMG-20260928-WA0015.jpg.jpeg";
 
 import mamtaCareTeam from "./assets/mamta-care-team.png";
-import heroHairDonation from "./assets/hero-hair-donation.png";
 
 import serviceCoverageMap from "./assets/serving-across-india-network.png";
 
@@ -111,8 +112,6 @@ const info = {
 
 const visuals = {
 
-  hero:
-    heroHairDonation,
 
   hairDonation:
 
@@ -359,6 +358,7 @@ function Layout({ children }) {
 
           </Link>
 
+          <LanguageChooser />
           <button
 
             className={`mobile-menu-button ${menuOpen ? "is-open" : ""}`}
@@ -537,6 +537,8 @@ function Layout({ children }) {
 
           <p>
 
+            <a href="/languages/">Hair donation in your language</a>
+            <br />
             <a href="/hair-donation/india">Hair donation in India</a>
             <br />
             <a href="/hair-donation/hyderabad">Hair donation in Hyderabad</a>
@@ -618,74 +620,8 @@ function Layout({ children }) {
 
 function Home() {
 
-  const heroRef = useRef(null);
   const storyRef = useRef(null);
   const greenRef = useRef(null);
-
-  const heroMouseX = useMotionValue(0);
-  const heroMouseY = useMotionValue(0);
-
-  const smoothMouseX = useSpring(heroMouseX, {
-    stiffness: 45,
-    damping: 20,
-  });
-
-  const smoothMouseY = useSpring(heroMouseY, {
-    stiffness: 45,
-    damping: 20,
-  });
-
-  const heroRotateY = useTransform(
-    smoothMouseX,
-    [-30, 30],
-    [-1.8, 1.8]
-  );
-
-  const heroRotateX = useTransform(
-    smoothMouseY,
-    [-22, 22],
-    [1.2, -1.2]
-  );
-
-  function handleHeroMouseMove(event) {
-    const rect = event.currentTarget.getBoundingClientRect();
-
-    const x =
-      event.clientX -
-      rect.left -
-      rect.width / 2;
-
-    const y =
-      event.clientY -
-      rect.top -
-      rect.height / 2;
-
-    heroMouseX.set((x / rect.width) * 45);
-    heroMouseY.set((y / rect.height) * 32);
-  }
-
-  function handleHeroMouseLeave() {
-    heroMouseX.set(0);
-    heroMouseY.set(0);
-  }
-
-  const {
-
-    scrollYProgress: heroScroll,
-
-  } = useScroll({
-
-    target: heroRef,
-
-    offset: [
-
-      "start start",
-
-      "end start",
-
-    ],
-
-  });
 
   const {
 
@@ -722,66 +658,6 @@ function Home() {
     ],
 
   });
-
-  const heroBackgroundY =
-
-    useTransform(
-
-      heroScroll,
-
-      [0, 1],
-
-      ["0%", "18%"]
-
-    );
-
-  const heroBackgroundScale =
-
-    useTransform(
-
-      heroScroll,
-
-      [0, 1],
-
-      [1.06, 1.22]
-
-    );
-
-  const heroTextY =
-
-    useTransform(
-
-      heroScroll,
-
-      [0, 1],
-
-      [0, 150]
-
-    );
-
-  const heroTextOpacity =
-
-    useTransform(
-
-      heroScroll,
-
-      [0, 0.72],
-
-      [1, 0]
-
-    );
-
-  const heroForegroundY =
-
-    useTransform(
-
-      heroScroll,
-
-      [0, 1],
-
-      [0, -100]
-
-    );
 
   const storyImageScale =
 
@@ -822,192 +698,9 @@ function Home() {
   return (
 
     <>
-      {/* =====================================================
-          PREMIUM 3D HERO
-      ====================================================== */}
-
-      <section
-        ref={heroRef}
-        className="cinematic-hero"
-        onMouseMove={handleHeroMouseMove}
-        onMouseLeave={handleHeroMouseLeave}
-      >
-        <motion.div
-          className="cinematic-hero-bg-wrap"
-          style={{
-            y: heroBackgroundY,
-            scale: heroBackgroundScale,
-          }}
-        >
-          <motion.div
-            className="cinematic-hero-bg"
-            style={{
-              backgroundImage: `url(${visuals.hero})`,
-              x: smoothMouseX,
-              y: smoothMouseY,
-              rotateX: heroRotateX,
-              rotateY: heroRotateY,
-            }}
-          />
-        </motion.div>
-
-        <div className="cinematic-hero-shade" />
-        <div className="cinematic-hero-glow" />
-        <div className="hero-depth-vignette" />
-
-        <motion.div
-          className="hero-glass-orbit"
-          animate={{ rotate: [0, 360] }}
-          transition={{
-            duration: 32,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-        />
-
-        <motion.div
-          className="hero-orb hero-orb-one"
-          animate={{
-            y: [0, -30, 0],
-            x: [0, 20, 0],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-
-        <motion.div
-          className="hero-orb hero-orb-two"
-          animate={{
-            y: [0, 25, 0],
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-
-        <motion.div
-          className="cinematic-hero-inner"
-          style={{
-            y: heroTextY,
-            opacity: heroTextOpacity,
-          }}
-        >
-          <motion.div
-            className="hero-copy"
-            initial="hidden"
-            animate="visible"
-            variants={stagger}
-          >
-            <motion.p
-              className="eyebrow hero-eyebrow"
-              variants={fadeUp}
-            >
-              MAMTA CARE CHARITABLE TRUST
-            </motion.p>
-
-            <motion.h1 variants={fadeUp}>
-              Donate Hair.
-              <span>Give Hope.</span>
-            </motion.h1>
-
-            <motion.p
-              className="hero-intro"
-              variants={fadeUp}
-            >
-              A simple haircut can become confidence, dignity and hope
-              for someone experiencing hair loss during cancer treatment. Mamta Care helps donors across India arrange hair donation through doorstep collection where available or courier.{" "}<a href="/hair-donation/hyderabad" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "0.2em" }}>Hair donation in Hyderabad and Secunderabad</a>{" "}·{" "}<a href="/te/hair-donation/hyderabad" lang="te" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "0.2em" }}>తెలుగు</a>.
-            </motion.p>
-
-            <motion.div
-              className="hero-actions hero-actions-premium"
-              variants={fadeUp}
-            >
-              <motion.a
-                className="btn hero-primary"
-                href={info.hairDonationForm}
-                rel="noreferrer"
-                whileHover={{ y: -5, scale: 1.025 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                Donate Your Hair
-                <span>↗</span>
-              </motion.a>
-
-              <a
-                className="btn hero-secondary"
-                href={info.wigRequestForm}
-              >
-                Request a Free Wig
-              </a>
-
-              <motion.a
-                className="btn hero-track-btn"
-                href={info.trackingApp}
-                rel="noreferrer"
-                whileHover={{ y: -5, scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <span className="track-pulse" />
-                Track Your Hair Donation
-                <span className="track-arrow">↗</span>
-              </motion.a>
-              <a className="btn hero-secondary" href="/courier-my-hair">Courier my hair</a>
-              <a className="btn hero-secondary" href="/hair-donation/india">Hair donation across India</a>
-            </motion.div>
-
-            <TrustNotice />
-            <motion.div
-              className="hero-proof"
-              variants={fadeUp}
-            >
-              <div>
-                <span>01</span>
-                <p>Donate Hair</p>
-              </div>
-
-              <div>
-                <span>02</span>
-                <p>Restore Confidence</p>
-              </div>
-
-              <div>
-                <span>03</span>
-                <p>Track Your Donation</p>
-              </div>
-            </motion.div>
-          </motion.div>
-        </motion.div>
-
-        <motion.div
-          className="hero-side-message"
-          style={{ y: heroForegroundY }}
-        >
-          <span>01</span>
-
-          <p>
-            Compassion
-            <br />
-            in action
-          </p>
-        </motion.div>
-
-        <motion.div
-          className="scroll-indicator"
-          animate={{ y: [0, 10, 0] }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-          }}
-        >
-          <span>Scroll to discover</span>
-          <div className="scroll-line" />
-        </motion.div>
-      </section>
+      <ProductionHero />
+      <PublicJourney />
+      <WigPolicy />
 
 {/* =====================================================
 
@@ -4639,11 +4332,11 @@ export default function App() {
 
   return (
 
-    <Layout>
-
-      <AppRoutes />
-
-    </Layout>
+    <MotionConfig reducedMotion="user">
+      <Layout>
+        <AppRoutes />
+      </Layout>
+    </MotionConfig>
 
   );
 

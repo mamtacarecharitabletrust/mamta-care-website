@@ -8,6 +8,7 @@
     '/te/hair-donation/hyderabad':'Hair donation in Hyderabad (Telugu)',
     '/hair-donation/india':'Hair donation in India'
   };
+  for(const code of ['hi','te','ta','kn','ml','mr','bn','gu','pa','or','as','ur','ne']) titles['/'+code+'/hair-donation/india']='Hair donation in India ('+code+')';
   const path = location.pathname.replace(/\/+$/, '');
   if(location.origin !== origin || !Object.hasOwn(titles,path) || location.hash) return;
   const allowed = {utm_source:['instagram','google','facebook','whatsapp'],utm_medium:['social','organic','referral'],utm_campaign:['hyderabad_hair_donation','india_hair_donation']};
@@ -22,7 +23,7 @@
       const u=new URL(document.referrer);
       if(u.search||u.hash) return;
       if(u.origin===origin){
-        if(u.pathname!=='/'&&!Object.hasOwn(titles,u.pathname)) return;
+        if(u.pathname!=='/'&&u.pathname!=='/languages'&&!Object.hasOwn(titles,u.pathname)) return;
         ref=origin+'/';
       }else if(['www.google.com','www.google.co.in','google.com','instagram.com','www.instagram.com','l.instagram.com','facebook.com','www.facebook.com','l.facebook.com','lm.facebook.com'].includes(u.hostname)) ref=u.origin+'/';
       else return;
