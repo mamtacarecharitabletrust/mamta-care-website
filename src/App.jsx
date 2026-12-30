@@ -1,6 +1,7 @@
 import DonorAppreciations from "./DonorAppreciations";
 import TrustNotice from "./TrustNotice";
-import {ProductionHero, LanguageChooser, PublicJourney, WigPolicy} from "./ProductionHome";
+import {ProductionHero, LanguageChooser, PublicJourney} from "./ProductionHome";
+import {CompleteDonation, HairGrowthProgram, DonationPlanning, HairGrowthPage} from "./DonorExperience";
 import React, { useRef, useState } from "react";
 import HairDonationRegistration from "./HairDonationRegistration";
 import DonationTracker from "./DonationTracker";
@@ -425,6 +426,8 @@ function Layout({ children }) {
 
             </a>
 
+            <Link to="/hair-growth">Hair Growth Program</Link>
+
             <Link to="/wig-request">
 
               Free Wig
@@ -537,6 +540,8 @@ function Layout({ children }) {
 
           <p>
 
+            <a href="/hair-growth">Hair Growth Program</a>
+            <br />
             <a href="/languages/">Hair donation in your language</a>
             <br />
             <a href="/hair-donation/india">Hair donation in India</a>
@@ -699,8 +704,10 @@ function Home() {
 
     <>
       <ProductionHero />
+      <CompleteDonation />
+      <HairGrowthProgram />
+      <DonationPlanning />
       <PublicJourney />
-      <WigPolicy />
 
 {/* =====================================================
 
@@ -4238,6 +4245,7 @@ function AppRoutes() {
           <Route path="/track" element={<TrackingPage />} />
           <Route path="/track-your-hair-donation" element={<TrackingPage />} />
           <Route path="/hair-registration" element={<HairDonationRegistration />} />
+          <Route path="/hair-growth" element={<HairGrowthPage />} />
 
           <Route
 

@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from "react";
-import {ArrowRight, ArrowUpRight, Scissors, PackageCheck, Truck, HeartHandshake, Globe2, ShieldCheck, Ruler} from "lucide-react";
+import {ArrowRight, ArrowUpRight, Scissors, PackageCheck, Truck, HeartHandshake, Globe2, Ruler} from "lucide-react";
 import hero from "./assets/hero-hair-donation-optimized.webp";
 const hairPhoto="/registration-guides/haircut-approved.webp";
 import fabrication from "./assets/33.jpg.jpeg";
@@ -43,9 +43,11 @@ export function ProductionHero() {
           <a className="mc-action mc-support" href="/donate">Support Our Work <HeartHandshake size={20}/></a>
         </div>
         <div className="mc-shortcuts">
-          <a href="/track-your-hair-donation">Track donation</a>
+          <a href="/track-your-hair-donation">My donor portal &amp; tracking</a>
           <a href="/courier-my-hair">Courier my hair</a>
           <a href="/hair-donation/india">Donation guide</a>
+          <a href="#plan-donation">Check length &amp; collection</a>
+          <a href="#hair-growth">Hair Growth Program</a>
         </div>
         <div className="mc-regional-focus">
           <Globe2 size={20} aria-hidden="true"/>
@@ -67,7 +69,7 @@ const stages=[
   {title:"Register & prepare",text:"Register before cutting and keep your official registration ID. Confirm at least 14 usable inches for a haircut donation; exclude split ends. A full head shave is entirely voluntary.",image:hairPhoto,Icon:Scissors,link:"/hair-registration",action:"Start registration"},
   {title:"Collection or courier",text:"Ask the team about local availability, or send clean, dry, securely tied hair by courier using the confirmed address. Keep your courier tracking number.",Icon:Truck,link:"/courier-my-hair",action:"Record courier details"},
   {title:"Wig fabrication",text:"Donated hair is received, sorted, prepared and used in wig making. The Trust records available milestones; actual progress and timing can vary.",image:fabrication,Icon:PackageCheck,link:"/wig-making-process",action:"Explore wig making"},
-  {title:"Wig support",text:"The finished wig helps an approved applicant affected by cancer. Wigs have no purchase price. Eligibility, availability and applicable deposit conditions are shared in writing.",image:wig,Icon:HeartHandshake,link:"/wig-assistance-preview-v7.html",action:"Request free wig"},
+  {title:"Wig support",text:"Mamta Care provides wigs free of cost to eligible cancer patients. Apply through the official wig assistance application.",image:wig,Icon:HeartHandshake,link:"/wig-assistance-preview-v7.html",action:"Request free wig"},
 ];
 export function PublicJourney() {
   const [selected,setSelected]=useState(0);
@@ -82,13 +84,5 @@ export function PublicJourney() {
       <div><h3>{s.title}</h3><p>{s.text}</p><a className="mc-action mc-primary" href={s.link}>{s.action}<ArrowRight size={18}/></a></div>
     </div>
     <a className="mc-journey-track" href="/track-your-hair-donation">Track your own donation <ArrowUpRight size={18}/></a>
-  </section>;
-}
-
-export function WigPolicy() {
-  return <section className="mc-wig-policy" aria-labelledby="mc-policy-heading">
-    <ShieldCheck size={36} aria-hidden="true"/><div><h2 id="mc-policy-heading">Free wigs, transparent conditions.</h2>
-    <p>Applying is free and wigs have no purchase price. For approved applicants where the standard security-deposit policy applies, ₹10,000 is paid after agreement: ₹2,000 is a non-refundable processing component and up to ₹8,000 is refundable if the wig is returned within six calendar months under the agreed care and inspection conditions. No payment is collected when applying. The team confirms the applicable written terms, return deadline and any disclosed courier costs before payment.</p>
-    <a href="/wig-assistance-preview-v7.html">Read the application conditions <ArrowUpRight size={16}/></a></div>
   </section>;
 }
