@@ -5,6 +5,7 @@ import App from './App';
 import WebsiteUpdatesEmbed from './WebsiteUpdatesEmbed';
 import './styles/website-updates.css';
 import './styles/global.css';
+import './styles/production-home.css';
 const origin = 'https://mamta-care-website.vercel.app';
 const pages = {
   '/': ['Hair Donation in India for Cancer Patients | Mamta Care Charitable Trust', 'Mamta Care Charitable Trust is a women-led NGO helping donors across India donate hair for wigs for cancer patients. Register online, arrange collection or courier, and track your donation.'],

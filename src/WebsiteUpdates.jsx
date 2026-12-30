@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import React, { useEffect, useState } from "react";
 
 /**
  * Website-only impact content. This feed never queries the private Donor Desk
@@ -121,49 +120,16 @@ function usePublishedWebsiteUpdates() {
 }
 
 function ImpactNumber({ amount, label }) {
-  const ref = useRef(null);
-  const visible = useInView(ref, { once: true, amount: 0.2 });
-  const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    if (!Number.isSafeInteger(amount) || amount < 0) {
-      setDisplay(null);
-      return undefined;
-    }
-    if (!visible) return undefined;
-    if (reduceMotion) {
-      setDisplay(amount);
-      return undefined;
-    }
-    let frame;
-    const start = performance.now();
-    const duration = 1250;
-    const animate = (now) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 4);
-      setDisplay(Math.round(amount * eased));
-      if (progress < 1) frame = requestAnimationFrame(animate);
-    };
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [amount, visible, reduceMotion]);
-  return (
-    <div ref={ref} className="mcct-public-stat">
-      <motion.strong initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-        {Number.isSafeInteger(amount) ? numberFormat.format(display ?? 0) : "—"}
-      </motion.strong>
-      <span>{label}</span>
-    </div>
-  );
+  return <div className="mcct-public-stat"><strong>{Number.isSafeInteger(amount) && amount >= 0 ? numberFormat.format(amount) : "—"}</strong><span>{label}</span></div>;
 }
 
 export default function WebsiteUpdates() {
   const { content, metrics, operational } = usePublishedWebsiteUpdates();
   const designPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mcct_preview") === "1";
-  if (!content && !metrics && !operational && !designPreview) return null;
+  if (!content && !metrics && !operational && !designPreview) return <section className="mcct-public-impact"><div className="mcct-public-impact-inner"><p role="status">Published impact figures are currently unavailable. They will appear when the reporting service responds.</p></div></section>;
   const published = { ...(content || { drives: [], photos: [] }), hasCounts: Boolean(metrics) || designPreview, completed: metrics?.completed ?? null, pending: metrics?.pending ?? null };
   const total = Number.isSafeInteger(published.completed) && Number.isSafeInteger(published.pending) ? published.completed + published.pending : null;
-  const wigsDonated = Number.isSafeInteger(content?.wigsDonated) ? content.wigsDonated : 242;
+  const wigsDonated = Number.isSafeInteger(content?.wigsDonated) ? content.wigsDonated : null;
   const indiaDateParts = new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" }).formatToParts(new Date());
   const indiaPart = (type) => indiaDateParts.find((part) => part.type === type)?.value || "";
   const indiaToday = `${indiaPart("year")}-${indiaPart("month")}-${indiaPart("day")}`;
@@ -187,7 +153,7 @@ export default function WebsiteUpdates() {
           <div className="mcct-public-impact-card">
             <div className="mcct-public-impact-header">
               <div>
-                <p className="mcct-public-overline mcct-public-live-label"><span aria-hidden="true" className="mcct-public-live-dot" /> LIVE</p>
+                <p className="mcct-public-overline mcct-public-live-label"><span aria-hidden="true" className="mcct-public-live-dot" /> REPORTED TOTALS</p>
                 <h2 id="mcct-public-impact-title">Every donation. A step towards hope.</h2>
               </div>
             </div>
@@ -206,7 +172,7 @@ export default function WebsiteUpdates() {
                 <p>Excludes Bin, Cancelled, Expired and Completed cases. This is the current Donor Desk operational register—not the historical all-time Google Sheets total shown above.</p>
               </div>
             )}
-            <p className="mcct-public-disclaimer">Figures are verified and published by Mamta Care Charitable Trust.</p>
+            <p className="mcct-public-disclaimer">Figures come from Mamta Care’s public reporting feed. Historical registration totals are not a count of wigs delivered.</p>
           </div>
         )}
 
@@ -223,7 +189,7 @@ export default function WebsiteUpdates() {
             </div>
           </div>
         )}
-        {(published.hasCounts || designPreview) && (
+        {(wigsDonated !== null || designPreview) && (
           <div className="mcct-public-wigs" aria-label="Wigs donated to date">
             <div className="mcct-public-wigs-icon" aria-hidden="true">♡</div>
             <div className="mcct-public-wigs-info">

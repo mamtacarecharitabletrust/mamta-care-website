@@ -250,6 +250,7 @@ export default function HairDonationRegistration() {
   const statusInFlight = useRef(false);
   const [canRetry, setCanRetry] = useState(false);
   const [statusChecking, setStatusChecking] = useState(false);
+  const [autoCheckEnded, setAutoCheckEnded] = useState(false);
   const [receiptNotFound, setReceiptNotFound] = useState(false);
   const frontGallery = useRef(null), frontCamera = useRef(null);
   const backGallery = useRef(null), backCamera = useRef(null);
@@ -389,8 +390,10 @@ export default function HairDonationRegistration() {
     if (!syncPending || finished || !requestId.current) return;
     let active = true;
     let count = 0;
+    setAutoCheckEnded(false);
     const poll = async () => {
-      if (!active || count >= 120) return;
+      if (!active) return;
+      if (count >= 120) { setAutoCheckEnded(true); return; }
       count++;
       await checkRegistrationStatus();
     };
@@ -573,9 +576,9 @@ export default function HairDonationRegistration() {
         <button type="button" className="mchr-secondary" onClick={startAnotherRegistration}>Register another donor</button>
         {driveId === null && testResult?.registration_id && <RegistrationMeasurement receipt={requestId.current} />}
       </section> : syncPending ? <section className="mchr-panel mchr-pending" role="status" aria-live="polite">
-        <div className="mchr-submitting-progress" role="status" aria-live="polite" aria-busy="true">
-          <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />
-          <div><strong>Finalizing your registration…</strong><span>Your official registration number will appear automatically once confirmed. You can refresh this tab without losing the confirmation.</span></div>
+        <div className="mchr-submitting-progress" role="status" aria-live="polite" aria-busy={!autoCheckEnded}>
+          {!autoCheckEnded && <span className="mchr-loading-ring mchr-loading-ring-small" aria-hidden="true" />}
+          <div><strong>{autoCheckEnded ? "Registration confirmation pending" : "Finalizing your registration…"}</strong><span>{autoCheckEnded ? "Automatic checks have paused. Check the same reference manually or contact Mamta Care; do not submit a new application." : "Your official registration number will appear automatically once confirmed. You can refresh this tab without losing the confirmation."}</span></div>
         </div>
         {receiptConfirmed ? <p>Your details and both photographs have been received securely. No administrator photo approval is required. Your official registration number is being generated. Please do not register again.</p> : <p>We are securely confirming your original application. Please do not start a second registration.</p>}
           <button type="button" className="mchr-secondary" disabled={statusChecking} onClick={checkRegistrationStatus}>{statusChecking ? "Checking…" : "Check registration number now"}</button>

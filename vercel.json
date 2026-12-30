@@ -70,6 +70,14 @@
       "destination": "/about.html"
     },
     {
+      "source": "/languages",
+      "destination": "/language-guides/index.html"
+    },
+    {
+      "source": "/:locale(hi|te|ta|kn|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok|sd|ks|doi|mai|mni|brx|sat)/hair-donation/india",
+      "destination": "/language-guides/:locale.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
