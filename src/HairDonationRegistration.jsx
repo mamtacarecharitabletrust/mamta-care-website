@@ -216,7 +216,7 @@ export default function HairDonationRegistration() {
       removeWidget();
     };
   }, [step, securityGeneration]);
-  const [method, setMethod] = useState("haircut");
+  const [method, setMethod] = useState(() => new URLSearchParams(window.location.search).get("method") === "head_shave" ? "head_shave" : "haircut");
   const [values, setValues] = useState({
     hair_length: LENGTHS[0], full_name: "", phone: "", email: "", gender: "", city: "",
     hair_type: "", guidance: "", readiness: "", referral_source: "",
@@ -570,6 +570,7 @@ export default function HairDonationRegistration() {
           <strong>Kindly contact Mamta Care Charitable Trust with your registration number</strong> if you need assistance or want to arrange the next steps of your hair donation.
           <a href="tel:+918500012190">Call Mamta Care: 8500012190</a>
         </div>
+        {method === "head_shave" && <div className="mchr-contact-instruction"><strong>After your head shave</strong><p>Explore the Mamta Care Hair Growth Program for women with a freshly shaved head. The program is optional and independent of your hair donation.</p><a href="/hair-growth?after=head-shave">Discover the Hair Growth Program</a></div>}
         <a className="mchr-secondary" href="/courier-my-hair">Courier my hair</a>
         <Link className="mchr-secondary" to="/track">Track my donation</Link>
         <Link className="mchr-secondary" to="/">Return to website</Link>

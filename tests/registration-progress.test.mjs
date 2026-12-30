@@ -17,7 +17,7 @@ test("the existing secure donor form, original submission endpoint and photo fie
  assert.match(ui,/body\.append\("back",files\.back\)/);
  assert.match(ui,/const token = await freshSecurityToken\(\)/); assert.match(ui,/body\.set\("turnstile", await freshSecurityToken\(true\)\)/);
  assert.match(ui,/const \[step, setStep\] = useState\(1\)/);
- assert.match(ui,/const \[method, setMethod\] = useState\("haircut"\)/);
+ assert.match(ui,/const \[method, setMethod\] = useState\(\(\) => new URLSearchParams\(window.location.search\).get\("method"\) === "head_shave" \? "head_shave" : "haircut"\)/);
  assert.ok(routes.rewrites.some(r=>r.source==="/api/hair-registration" && r.destination.endsWith("/api/register")));
 });
 
