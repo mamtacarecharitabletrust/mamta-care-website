@@ -45,3 +45,38 @@
 .mc-growth-botanical{background:radial-gradient(ellipse at 50% 20%,#f7f8e6 0%,#b9d1b7 46%,#4d7e69 100%);min-height:clamp(245px,30vw,365px);padding:30px 24px 48px;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#173d35}
 .mc-growth-orb{display:grid;place-items:center;width:135px;height:135px;border-radius:50%;color:#387d5d;background:radial-gradient(circle at 25% 18%,#fffefa,#e7efc8 40%,#a8c6a1 90%);box-shadow:inset -8px -10px 24px #315f3722,0 12px 24px #214b3550;border:1px solid #f9f9e2;margin-bottom:16px}
 .mc-growth-botanical h3{font:500 1.6rem/1.1 Georgia,serif;margin:0 0 8px}.mc-growth-botanical p{font-size:.9rem;max-width:29ch;margin:0}
+/* Restored national PIN directory and calibrated measurement tools */
+.mc-planning-restored{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mc-postal-card{grid-column:1/-1}
+.mc-postal-quick{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}
+.mc-postal-quick button{border:1px solid #cbdbcf;border-radius:99px;background:#eaf2e9;color:#173d35;font-weight:650;padding:7px 12px;min-height:36px;font-size:.82rem}
+.mc-postal-search{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:end}
+.mc-search-input{display:flex;align-items:center;gap:7px;position:relative}
+.mc-search-input svg{position:absolute;left:12px;pointer-events:none;color:#487568}
+.mc-search-input input{padding-left:37px!important}
+.mc-postal-status{margin:15px 0!important;color:#31574a;font-weight:650;font-size:.91rem}
+.mc-postal-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 16px;max-height:430px;overflow:auto;padding:2px}
+.mc-postal-results button{display:flex;flex-direction:column;align-items:flex-start;padding:12px;text-align:left;border:1px solid #cedbd1;border-radius:9px;color:#173d35;background:#f7faf5;min-height:62px;line-height:1.35;overflow-wrap:anywhere}
+.mc-postal-results button:hover{background:#e4efe4;border-color:#669381}
+.mc-postal-results strong{font-size:.87rem}
+.mc-postal-results small{font-size:.76rem;margin-top:5px;color:#45675b}
+.mc-postal-results .mc-postal-more{grid-column:1/-1;align-items:center;justify-content:center;min-height:44px;font-weight:700}
+.mc-postal-confirm{background:#e9f2e9;border:1px solid #c6d8c9;border-radius:12px;padding:16px;margin:15px 0}
+.mc-postal-match{display:flex;gap:10px;align-items:flex-start}
+.mc-postal-match svg{flex-shrink:0;color:#26785a}.mc-postal-match p{margin:2px 0 9px}
+.mc-postal-source{font-size:.8rem;margin-top:17px;color:#486459}.mc-postal-source summary{font-weight:650;cursor:pointer}.mc-postal-source p{font-size:.76rem;margin:8px 0 0}.mc-postal-source a{text-decoration:underline}
+.mc-postal-manual{margin:12px 0}
+.mc-length-result{padding:16px;margin-top:14px;background:#eff3e8;border:1px solid #d6ddc8;border-radius:12px}
+.mc-length-result.is-eligible{background:#e9f3e9;border-color:#c4dac7}
+.mc-length-result>small{display:block;color:#426859;font-weight:700;font-size:.77rem;margin-bottom:6px}
+.mc-length-result>strong{font:600 clamp(1.8rem,4vw,2.5rem)/1.15 Georgia,serif;display:block;color:#164e45;overflow-wrap:anywhere}
+.mc-length-result>strong span{font:500 .9rem/1.3 system-ui,sans-serif;color:#47685e}
+.mc-length-progress{height:8px;border-radius:10px;background:#cdd9ce;margin:13px 0;overflow:hidden}.mc-length-progress span{display:block;height:100%;background:#458a70;border-radius:10px}
+.mc-length-result p{margin:12px 0 0}
+.mc-length-result .mc-experience-actions{margin:12px 0 0}
+.mc-scan-status{background:#edf3ec;padding:11px 13px;border-radius:9px;border:1px solid #d4ded1;margin-top:10px!important}
+.mc-calibration-image{max-width:100%;overflow:hidden}.mc-calibration-image img{user-select:none;-webkit-user-drag:none}.mc-calibration-image.is-editing{cursor:crosshair;outline:2px solid #9aaf92;touch-action:manipulation}
+.mc-measure-point{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:grid;place-items:center;width:22px;height:22px;background:var(--marker-colour);border:2px solid #173d35;border-radius:50%;box-shadow:0 2px 8px #0005;color:#173d35;font:700 .7rem/1 system-ui,sans-serif;pointer-events:none;z-index:1}.mc-measure-point[data-active=true]{outline:3px solid white;z-index:2}.mc-measure-point small{position:absolute;left:24px;top:0;white-space:nowrap;background:#173d35de;color:#fff;padding:3px;font-size:.62rem;border-radius:4px}
+.mc-calibration-controls{background:#f2f5ee;border-radius:10px;padding:12px;margin-top:12px}.mc-marker-options{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}.mc-marker-options button{font-size:.79rem;padding:8px;color:#173d35;background:#fff;border:1px solid #bfcec2;border-radius:7px;text-align:left;min-height:42px}.mc-marker-options button[aria-pressed=true]{background:#174e45;color:#fff}
+.mc-photo-help{font-size:.83rem!important;color:#547264}
+@media(max-width:760px){.mc-planning-restored,.mc-postal-search{grid-template-columns:1fr}.mc-postal-card{grid-column:auto}.mc-postal-results{grid-template-columns:1fr;max-height:440px}.mc-photo-card .mc-experience-actions{flex-wrap:wrap}.mc-measure-point small{display:none}}

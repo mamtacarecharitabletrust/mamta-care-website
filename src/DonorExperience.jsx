@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from "react";
-import {ArrowRight,ArrowUpRight,Camera,CheckCircle2,HeartHandshake,MapPin,Ruler,Scissors,Sparkles,Sprout} from "lucide-react";
-import scanFrame from "./data/hair-scan-frame.mjs";
+import {ArrowRight,ArrowUpRight,CheckCircle2,HeartHandshake,Ruler,Scissors,Sparkles,Sprout} from "lucide-react";
+import PostalCollection from "./PostalCollection";
+import HairPhotoMeasurement from "./HairPhotoMeasurement";
+import {evaluateManualLength,showLength} from "./data/hair-measurement.mjs";
 import "./styles/donor-experience.css";
 
 const officialChat="https://wa.me/918500012190";
@@ -97,50 +99,26 @@ export function CompleteDonation() {
  </section>;
 }
 
-function PhotoLengthCheck(){
- const [photo,setPhoto]=useState(null),[url,setUrl]=useState(""),[status,setStatus]=useState(""),[result,setResult]=useState(null);
- const frame=useRef(null),seq=useRef(0);
- useEffect(()=>{if(!photo)return;const next=URL.createObjectURL(photo);setUrl(next);return()=>URL.revokeObjectURL(next)},[photo]);
- useEffect(()=>{
-  if(!photo)return;
-  const id=++seq.current;
-  let disposed=false,started=false;
-  const finish=(message,value=null)=>{if(disposed||id!==seq.current)return;setStatus(message);setResult(value);clearTimeout(timer);cleanup()};
-  const cleanup=()=>{window.removeEventListener("message",receive);iframe.remove();frame.current=null};
-  const fallback=()=>finish("Automatic estimate unavailable for this photo or device. Measure manually or ask the team for guidance.");
-  const iframe=document.createElement("iframe");iframe.hidden=true;iframe.title="On-device hair length analysis";iframe.setAttribute("sandbox","allow-scripts");iframe.referrerPolicy="no-referrer";
-  async function receive(e){
-   if(disposed||e.source!==iframe.contentWindow||!e.data)return;
-   if(e.data.ready&&!started){started=true;try{const bitmap=await createImageBitmap(photo);if(disposed||id!==seq.current){bitmap.close();return;}iframe.contentWindow.postMessage({bitmap},"*",[bitmap]);}catch{fallback()}return}
-   if(!started)return;
-   const {ok,cut,tip,cm}=e.data;
-   if(!ok||!Number.isFinite(cm)||cm<1||cm>200||!(cut>0&&tip>cut&&tip<1)){fallback();return;}
-   finish("Approximate estimate: "+(cm/2.54).toFixed(1)+" in ("+cm.toFixed(1)+" cm). "+(cm>=40?"Likely eligible by length.":cm<31?"Likely below 14 inches.":"Close to 14 inches; check manually.")+" Exclude split ends and confirm before cutting.",{cut,tip});
-  }
-  const timer=setTimeout(fallback,25000);
-  window.addEventListener("message",receive);iframe.srcdoc=scanFrame;document.body.appendChild(iframe);frame.current=iframe;
-  return()=>{disposed=true;clearTimeout(timer);cleanup()};
- },[photo]);
- function choose(e){const file=e.target.files?.[0];e.target.value="";if(!file)return;if(!file.type.startsWith("image/")||file.size>20*1024*1024){setStatus("Choose an image under 20 MB.");return;}setStatus("Checking your photo on this device…");setResult(null);setUrl("");setPhoto(file)}
- return <div className="mc-plan-card"><p className="mc-experience-eyebrow"><Camera size={17}/> Photo check</p><h3>Not sure of the length?</h3><p>Photograph hair from behind, with a pink hair tie at the planned cut and a blank A4 sheet upright beside the hair, with all four edges visible. The scan starts automatically; no face needed.</p><div className="mc-experience-actions"><label className="mc-action mc-outline mc-photo-choice">Take photo<input type="file" accept="image/*" capture="environment" onChange={choose}/></label><label className="mc-action mc-outline mc-photo-choice">Choose photo<input type="file" accept="image/*" onChange={choose}/></label></div><p role="status" aria-live="polite">{status||"Your photo stays on this device unless you choose to share it."}</p>{url&&<><div className="mc-photo-preview"><img alt="Your selected hair photo for local estimation" src={url}/>{result&&<><span className="mc-photo-line" style={{top:result.cut*100+"%"}}>Hair tie</span><span className="mc-photo-line" style={{top:result.tip*100+"%"}}>Hair ends</span></>}</div><button type="button" className="mc-text-link" onClick={()=>{setPhoto(null);setUrl("");setStatus("");setResult(null)}}>Remove photo</button></>}<a className="mc-text-link" href={chatLink("Hello Mamta Care, I need help checking if my hair is long enough to donate.")} target="_blank" rel="noopener noreferrer">Ask the team <ArrowUpRight size={16}/></a></div>
-}
-
 export function DonationPlanning(){
- const [length,setLength]=useState(""),[unit,setUnit]=useState("in"),[answer,setAnswer]=useState(""),[pin,setPin]=useState(""),[place,setPlace]=useState(""),[showPin,setShowPin]=useState(false);
+ const [length,setLength]=useState(""),[unit,setUnit]=useState("in"),[checked,setChecked]=useState(false);
+ const answer=evaluateManualLength(length,unit);
+ function changeUnit(next){
+  if(answer)setLength(String(Number((next==="cm"?answer.cm:answer.inches).toFixed(8))));
+  setUnit(next);setChecked(false);
+ }
+ const message=answer?"Hello Mamta Care, I measured "+showLength(answer.inches)+" inches ("+showLength(answer.cm)+" cm) of usable hair. Can you help me understand my donation options before cutting?":"";
  return <section className="mc-donor-section mc-planning" id="plan-donation" aria-labelledby="mc-planning-title">
   <p className="mc-experience-eyebrow">Before you cut</p><h2 id="mc-planning-title">Plan your donation.</h2>
-  <div className="mc-planning-grid">
-   <form className="mc-plan-card" onSubmit={e=>{e.preventDefault();const inches=Number(length)/(unit==="cm"?2.54:1);setAnswer(inches>=14?"Your measured length meets the 14-inch minimum for haircut donation. Exclude split ends and confirm with the team before cutting.":"This measured length is below the 14-inch haircut minimum. You can wait until it grows longer or ask the team about your options.")}}>
-    <p className="mc-experience-eyebrow"><Ruler size={17}/> Measure</p><h3>Is my hair long enough?</h3><p>Measure from the planned hair tie to the healthy ends, excluding split ends and the hair you intend to keep.</p>
-    <div className="mc-inline-fields"><label>Usable length<input type="number" step="any" min="0.1" max={unit==="cm"?300:118} required value={length} onChange={e=>{setLength(e.target.value);setAnswer("")}}/></label><label>Unit<select value={unit} onChange={e=>{setUnit(e.target.value);setAnswer("")}}><option value="in">Inches</option><option value="cm">cm</option></select></label></div>
-    <button type="submit" className="mc-action mc-primary">Check length <ArrowRight size={17}/></button>{answer&&<p role="status">{answer}</p>}
+  <div className="mc-planning-grid mc-planning-restored">
+   <form className="mc-plan-card" onSubmit={e=>{e.preventDefault();setChecked(true)}}>
+    <p className="mc-experience-eyebrow"><Ruler size={17}/> Measure</p><h3>Is my hair long enough?</h3><p>Measure from the planned hair tie or cutting point to the healthy ends, excluding split ends and the hair you intend to keep.</p>
+    <div className="mc-inline-fields"><label>Usable length<input type="number" step="any" min="0.1" max={unit==="cm"?300:118.1103} required inputMode="decimal" value={length} onChange={e=>{setLength(e.target.value);setChecked(false)}} placeholder={unit==="cm"?"35.56":"14"}/></label><label>Unit<select value={unit} onChange={e=>changeUnit(e.target.value)}><option value="in">Inches</option><option value="cm">cm</option></select></label></div>
+    <button type="submit" className="mc-action mc-primary">Check length <ArrowRight size={17}/></button>
+    {answer&&<div className={"mc-length-result"+(answer.eligible?" is-eligible":"")} role="status" aria-live="polite"><small>{answer.eligible?"Meets the haircut length requirement":"Below the haircut length requirement"}</small><strong>{showLength(answer.inches)} in <span>= {showLength(answer.cm)} cm</span></strong><div className="mc-length-progress" role="progressbar" aria-label="Progress toward 14 usable inches" aria-valuemin={0} aria-valuemax={14} aria-valuenow={Math.min(14,answer.inches)}><span style={{width:Math.min(100,answer.inches/14*100)+"%"}}/></div><p>{answer.eligible?"Your measured usable length meets the 14-inch (35.56 cm) minimum for a haircut donation. Register before cutting.":"You are "+showLength(answer.shortfallIn)+" in ("+showLength(answer.shortfallCm)+" cm) short of the 14-inch minimum for haircut donation. Contact Mamta Care to review your options before cutting. A complete head shave is a separate, entirely voluntary donation option; confirm eligibility with our team."}</p><div className="mc-experience-actions">{answer.eligible?<a className="mc-action mc-primary" href="/hair-registration?method=haircut">Register your hair donation <ArrowRight size={17}/></a>:<a className="mc-action mc-outline" href={chatLink(message)} target="_blank" rel="noopener noreferrer">Ask Mamta Care to review <ArrowUpRight size={17}/></a>}</div></div>}
+    {checked&&!answer&&<p role="alert">Enter a valid usable hair length.</p>}
    </form>
-   <PhotoLengthCheck/>
-   <form className="mc-plan-card" onSubmit={e=>{e.preventDefault();setShowPin(true)}}>
-    <p className="mc-experience-eyebrow"><MapPin size={17}/> Villages · Towns · Cities</p><h3>Check collection near you</h3><p>Donation guidance is available across India. Enter your PIN and locality to request confirmation of local collection. Courier is available nationwide; a doorstep visit must be confirmed.</p>
-    <div className="mc-inline-fields"><label>PIN code<input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} value={pin} onChange={e=>{setPin(e.target.value.replace(/\D/g,""));setShowPin(false)}}/></label><label>Locality<input maxLength={100} required value={place} onChange={e=>{setPlace(e.target.value);setShowPin(false)}}/></label></div><button className="mc-action mc-primary" type="submit">Check my area <ArrowRight size={17}/></button>
-    {showPin&&<div role="status"><p>Send your details to our team to confirm availability for {place}, {pin} before arranging a visit.</p><a className="mc-action mc-outline" href={chatLink("Hello Mamta Care, please check hair donation collection availability for PIN "+pin+", locality "+place+".")} target="_blank" rel="noopener noreferrer">Ask Mamta Care <ArrowUpRight size={17}/></a></div>}
-   </form>
+   <HairPhotoMeasurement/>
+   <PostalCollection/>
   </div><div className="mc-planning-end"><CheckCircle2 size={23}/><div><strong>Ready to donate?</strong><p>Register first and keep your official registration ID. Confirm collection or courier arrangements with Mamta Care.</p></div><a className="mc-action mc-primary" href="/hair-registration">Register your hair donation <ArrowRight size={18}/></a></div>
  </section>
 }
