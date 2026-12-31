@@ -83,7 +83,7 @@
 
 /* One location field. The next step stays immediately visible, without demanding
    an exact postal office selection or suggesting that a pickup is confirmed. */
-.mc-postal-simple .mc-postal-lookup{margin:20px 0 8px}
+.mc-postal-simple .mc-postal-lookup{margin:17px 0 8px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0}
 .mc-postal-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin-top:7px}
 .mc-postal-input-row .mc-action{min-height:48px;white-space:nowrap}
 .mc-postal-input-row .mc-search-input input{min-height:48px}
