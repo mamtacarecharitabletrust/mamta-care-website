@@ -22,6 +22,8 @@ export default function WebsiteUpdatesEmbed() {
     let observer = null;
     let created = false;
     const attach = () => {
+      const explicit = document.getElementById("mcct-weekly-website-anchor");
+      if (explicit) { anchor = explicit; setTarget(anchor); return true; }
       const hero = document.querySelector("section.cinematic-hero");
       if (!hero) return false;
       if (hero.nextElementSibling?.id === "mcct-weekly-website-anchor") {
