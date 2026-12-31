@@ -52,12 +52,16 @@ test("SQL only reads D1 and excludes archived/closed statuses",()=>{
  assert.doesNotMatch(src,/\.scheduled=/);
  assert.match(src,/MCCT_IMPACT_V6_PREVIOUS_FETCH\.call\(this,req,env,ctx\)/);
 });
-test("public homepage shows only verified completed donations and wigs, not administrative queues",()=>{
- assert.doesNotMatch(website,/DONOR_DESK_OPERATIONS_FEED|operational-impact|current active follow-ups|LIVE DONOR DESK|Pending donations|Total recorded/);
- assert.match(website,/data\.total === data\.completed \+ data\.pending/);
- assert.match(website,/setMetrics\(\{ completed: data\.completed \}\)/);
- assert.match(website,/ImpactNumber amount=\{completed\} label="Hair donations completed"/);
+test("public homepage shows verified total registrations and wigs, with live status and no operational queue",()=>{
+ assert.doesNotMatch(website,/DONOR_DESK_OPERATIONS_FEED|operational-impact|current active follow-ups|LIVE DONOR DESK|Pending donations|Hair donations completed/);
+ assert.match(website,/data\.total !== data\.completed \+ data\.pending/);
+ assert.match(website,/setMetrics\(\{ registrations: data\.total, live: true \}\)/);
+ assert.match(website,/ImpactNumber amount=\{registrations\} label="Hair donation registrations"/);
  assert.match(website,/ImpactNumber amount=\{wigsDonated\} label="Wigs donated"/);
+ assert.match(website,/registrationIsLive \? "LIVE" : registrations !== null \? "LAST REPORTED"/);
+ assert.match(website,/previous \? \{ \.\.\.previous, live: false \}/);
+ assert.match(website,/setInterval\(update, 120000\)/);
  assert.match(website,/wigsDonated === null && !drives\.length/);
- assert.match(css,/\.mcct-public-outcomes/);
+ assert.match(css,/\.mcct-registration-status\.is-live/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
 });
