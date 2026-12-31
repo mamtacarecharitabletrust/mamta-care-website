@@ -23,7 +23,7 @@ export default function WebsiteUpdatesEmbed() {
     let created = false;
     const attach = () => {
       const explicit = document.getElementById("mcct-weekly-website-anchor");
-      if (explicit) { anchor = explicit; setTarget(anchor); return true; }
+      if (explicit) { anchor = explicit; setTarget({ updates: anchor, impact: document.getElementById("mcct-public-impact-feature") }); return true; }
       const hero = document.querySelector("section.cinematic-hero");
       if (!hero) return false;
       if (hero.nextElementSibling?.id === "mcct-weekly-website-anchor") {
@@ -35,7 +35,7 @@ export default function WebsiteUpdatesEmbed() {
         hero.insertAdjacentElement("afterend", anchor);
         created = true;
       }
-      setTarget(anchor);
+      setTarget({ updates: anchor, impact: null });
       return true;
     };
     if (!attach()) {
@@ -52,5 +52,5 @@ export default function WebsiteUpdatesEmbed() {
   }, [location.pathname]);
 
   if (location.pathname !== "/" || !target) return null;
-  return createPortal(<WebsiteUpdates />, target);
+  return createPortal(<WebsiteUpdates impactTarget={target.impact} />, target.updates);
 }
