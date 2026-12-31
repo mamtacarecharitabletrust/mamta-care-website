@@ -7,6 +7,7 @@ import {LanguageChooser} from "./ProductionHome";
 import DonorAppreciations from "./DonorAppreciations";
 import OccasionWelcome from "./OccasionWelcome";
 import {OurWorkShowcase} from "./OurWorkShowcase";
+import IndiaCancerContext from "./IndiaCancerContext";
 import "./styles/home-experience.css";
 
 const mainLinks=[["Donate Hair","/hair-registration"],["Free Wig","/wig-assistance-preview-v7.html"],["My Donation","/track-your-hair-donation"],["Our Work","/work"]];
@@ -60,6 +61,7 @@ export default function HomeExperience(){
   <div className="mc-home-coverage" id="locations"><Globe2 size={21}/><span><strong>Across India</strong> · Search your city or PIN to plan local arrangements.</span><div><a href="/hair-donation/hyderabad">Hyderabad &amp; Secunderabad</a><span aria-hidden="true"> · </span><a lang="te" href="/te/hair-donation/hyderabad">తెలుగు</a></div></div>
   <OccasionWelcome registrationUrl="/hair-registration" nonBlocking/>
   <OurWorkShowcase/>
+  <IndiaCancerContext/>
   <div id="mcct-weekly-website-anchor" className="mc-home-impact" data-purpose="public-impact-content"/>
   <section className="mc-home-section" id="head-shave" aria-labelledby="mc-method-title">
    <div className="mc-home-section-heading"><div><h2 id="mc-method-title">Your hair, your choice.</h2><p>Register before cutting. Choose the donation method that feels right for you.</p></div><a className="mc-home-text-link" href="/hair-donation">Donation guide <ArrowRight size={16}/></a></div>
