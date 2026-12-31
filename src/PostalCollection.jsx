@@ -1,38 +1,67 @@
-import React,{useDeferredValue,useEffect,useMemo,useRef,useState} from "react";
-import {ArrowRight,ArrowUpRight,CheckCircle2,MapPin,Search} from "lucide-react";
-import {DIRECTORY_COUNTS,parsePostalDirectory,searchPostalDirectory,postOfficesForPin} from "./data/postal-directory.mjs";
-const chat=message=>"https://wa.me/918500012190?text="+encodeURIComponent(message);
-const cityQuick=["Hyderabad","Secunderabad","Vijayawada","Bengaluru","Chennai","Mumbai","Kolkata","New Delhi"];
+import React,{useEffect,useMemo,useRef,useState} from "react";
+import {ArrowRight,CheckCircle2,MapPin,Search,Info} from "lucide-react";
+import {DIRECTORY_COUNTS,parsePostalDirectory,lookupPostalLocation} from "./data/postal-directory.mjs";
+
 export default function PostalCollection(){
- const [db,setDb]=useState(null),[load,setLoad]=useState("idle"),[attempt,setAttempt]=useState(0),[query,setQuery]=useState(""),[state,setState]=useState(""),[limit,setLimit]=useState(20),[selection,setSelection]=useState(null),[manual,setManual]=useState(false),[pin,setPin]=useState(""),[locality,setLocality]=useState(""),[submitted,setSubmitted]=useState(false);
- const root=useRef(null);const deferred=useDeferredValue(query);
- const start=()=>{if(load==="idle")setLoad("loading")};
- useEffect(()=>{if(!root.current)return;if(!("IntersectionObserver" in window)){start();return;}const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){setLoad(old=>old==="idle"?"loading":old);observer.disconnect()}},{rootMargin:"300px"});observer.observe(root.current);return ()=>observer.disconnect()},[]);
- useEffect(()=>{if(load!=="loading")return;const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);let active=true;
-  fetch("/areas.txt",{signal:controller.signal,cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("Directory unavailable");return r.text()}).then(raw=>{const parsed=parsePostalDirectory(raw);if(active){setDb(parsed);setLoad("ready")}}).catch(()=>{if(active)setLoad("error")}).finally(()=>clearTimeout(timer));
+ const [db,setDb]=useState(null),[load,setLoad]=useState("idle"),[query,setQuery]=useState(""),[checked,setChecked]=useState(""),[limit,setLimit]=useState(10),[invalid,setInvalid]=useState(false),[checkCount,setCheckCount]=useState(0);
+ const root=useRef(null);
+ const start=()=>setLoad(old=>old==="idle"?"loading":old);
+ useEffect(()=>{
+  if(!root.current)return;
+  if(!("IntersectionObserver" in window)){start();return;}
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(e=>e.isIntersecting)){start();observer.disconnect()}
+  },{rootMargin:"300px"});
+  observer.observe(root.current);return ()=>observer.disconnect();
+ },[]);
+ useEffect(()=>{
+  if(load!=="loading")return;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);let active=true;
+  fetch("/areas.txt",{signal:controller.signal,cache:"force-cache"}).then(r=>{
+   if(!r.ok)throw Error("Directory unavailable");
+   return r.text();
+  }).then(raw=>{const parsed=parsePostalDirectory(raw);if(active){setDb(parsed);setLoad("ready")}})
+  .catch(()=>{if(active)setLoad("error")}).finally(()=>clearTimeout(timer));
   return()=>{active=false;clearTimeout(timer);controller.abort()};
- },[load,attempt]);
- const results=useMemo(()=>searchPostalDirectory(db,deferred,state),[db,deferred,state]);
- const exact=/^[1-9]\d{5}$/.test(query.trim()),exactOffices=useMemo(()=>exact?postOfficesForPin(db,query.trim()).filter(office=>!state||office.state===state):[],[exact,db,query,state]);
- const offices=useMemo(()=>postOfficesForPin(db,selection?.pin||pin),[db,selection,pin]);
- function resetSearch(value){if(/^\d/.test(value))setState("");setQuery(value);setLimit(20);setSelection(null);setSubmitted(false);setManual(false);start()}
- function choose(entry){setSelection(entry);setPin(entry.pin);setLocality(entry.name);setManual(false);setSubmitted(true)}
- function manualMode(){setManual(true);setSelection(null);setSubmitted(false);setPin(exact?query.trim():"");setLocality(exact?"":query)}
- const selectedRegion=selection?[selection.district,selection.state].filter(Boolean).join(", "):"";
- const message="Hello Mamta Care, please confirm hair donation collection for "+locality.trim()+", PIN "+pin+(selectedRegion?", "+selectedRegion:"")+".";
- return <section ref={root} className="mc-plan-card mc-postal-card" aria-labelledby="mc-postal-title">
- <p className="mc-experience-eyebrow"><MapPin size={17}/> Villages · Towns · Cities · Metros</p>
- <h3 id="mc-postal-title">Check doorstep collection near you</h3><p>Search any PIN code, district, post office, village or city. We guide donors across India; a doorstep appointment must be confirmed by the team before you cut.</p>
- <div className="mc-postal-quick">{cityQuick.map(city=><button type="button" key={city} onClick={()=>{setState("");resetSearch(city)}}>{city}</button>)}</div>
- <div className="mc-postal-search"><label><span>Place, district, post office or PIN</span><div className="mc-search-input"><Search size={18}/><input type="search" value={query} onFocus={start} onChange={e=>resetSearch(e.target.value)} placeholder="e.g. 500003 or Secunderabad" autoComplete="off" maxLength={100}/></div></label><label>State or union territory<select value={state} onFocus={start} onChange={e=>{setState(e.target.value);setLimit(20);setSelection(null);setSubmitted(false);setManual(false)}}><option value="">All India</option>{db?.states.map(s=><option key={s}>{s}</option>)}</select></label></div>
- <p className="mc-postal-status" role="status" aria-live="polite">{load==="loading"?"Loading India’s postal directory…":load==="error"?"The postal directory could not load. Retry or enter your area manually.":load==="ready"?exact?exactOffices.length?exactOffices.length+" matching post office"+(exactOffices.length===1?"":"s")+" for PIN "+query.trim()+". Choose your locality.":"PIN not found in the recovered directory. Enter your area manually if it is new or has changed.":query.trim().length<2&&!state?"Search 19,586 PIN codes across all 36 states and union territories.":results.length?results.length+" matching PIN / district records. Choose your post office.":"No matching localities. Try a district, nearby PIN or alternate spelling.":"Search India’s postal directory."}</p>
- {load==="error"&&<button className="mc-text-link" type="button" onClick={()=>{setAttempt(x=>x+1);setLoad("loading")}}>Retry directory</button>}
- {load==="ready"&&(exact?exactOffices.length>0:results.length>0)&&!submitted&&<div className="mc-postal-results" aria-label="Matching postal locations">
- {exact?exactOffices.slice(0,limit).map((entry,i)=><button key={entry.pin+entry.name+i} type="button" onClick={()=>choose(entry)}><strong>{entry.name} · {entry.pin}</strong><small>{[entry.district,entry.state].filter(Boolean).join(" · ")||"Administrative details not listed"}</small></button>):results.slice(0,limit).map(({row,name},i)=><button key={row.pin+row.district+i} type="button" onClick={()=>choose({name,pin:row.pin,district:row.district,state:row.state})}><strong>{name} · {row.pin}</strong><small>{[row.district,row.state,row.names.length>1?"+ "+(row.names.length-1)+" more post offices":""].filter(Boolean).join(" · ")}</small></button>)}
- {(exact?exactOffices.length:results.length)>limit&&<button className="mc-postal-more" type="button" onClick={()=>setLimit(l=>l+20)}>Show more places</button>}</div>}
- {!manual&&!submitted&&<button className="mc-text-link" type="button" onClick={manualMode}>Can’t find your locality? Enter it manually</button>}
- {manual&&<form className="mc-postal-manual" onSubmit={e=>{e.preventDefault();if(locality.trim())setSubmitted(true)}}><div className="mc-inline-fields"><label>PIN code<input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} value={pin} onChange={e=>{setPin(e.target.value.replace(/\D/g,""));setSubmitted(false)}}/></label><label>Locality<input required maxLength={100} value={locality} onChange={e=>{setLocality(e.target.value);setSubmitted(false)}}/></label></div><button className="mc-action mc-primary" type="submit">Check my area <ArrowRight size={17}/></button></form>}
- {submitted&&<div className="mc-postal-confirm" role="status"><div className="mc-postal-match"><CheckCircle2 size={21}/><div><strong>{selection||offices.length?"Postal PIN found":"Locality entered"}</strong><p>{locality} · {pin}{selectedRegion?" · "+selectedRegion:""}</p></div></div>{offices.length>1&&<label>Choose another post office for this PIN<select value={offices.findIndex(o=>o.name===locality&&(!selection||o.district===selection.district))} onChange={e=>{const i=Number(e.target.value);if(i>=0&&offices[i])choose(offices[i])}}><option value={-1}>Select post office</option>{offices.map((o,i)=><option key={o.name+i} value={i}>{o.name} {o.district?"· "+o.district:""}</option>)}</select></label>}<p><strong>Doorstep collection by request.</strong> Our team confirms actual availability and arrangements for this locality. You can also arrange courier donation nationwide after registration.</p><div className="mc-experience-actions"><a className="mc-action mc-primary" href="/hair-registration">Register your hair donation <ArrowRight size={17}/></a><a className="mc-action mc-outline" target="_blank" rel="noopener noreferrer" href={chat(message)}>Confirm collection <ArrowUpRight size={17}/></a></div><button className="mc-text-link" type="button" onClick={()=>{setSelection(null);setSubmitted(false);setManual(false)}}>Choose another locality</button></div>}
- <details className="mc-postal-source"><summary>Directory coverage and source</summary><p>{DIRECTORY_COUNTS.pins.toLocaleString("en-IN")} unique PIN codes · {DIRECTORY_COUNTS.offices.toLocaleString("en-IN")} post-office entries. All 28 states and 8 union territories. Based on the October 2025 snapshot of the <a target="_blank" rel="noopener noreferrer" href="https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month">India Post PIN Directory</a>, via <a target="_blank" rel="noopener noreferrer" href="https://github.com/devzoy/indian-pincode">indian-pincode</a>, under the <a target="_blank" rel="noopener noreferrer" href="https://www.data.gov.in/Godl">Government Open Data License – India</a>. New and renamed areas may not appear; the directory does not certify collection availability.</p></details>
+ },[load]);
+ const result=useMemo(()=>checked?lookupPostalLocation(db,checked):null,[checked,db]);
+ const ready=!!result&&load!=="loading"&&load!=="idle";
+ function check(value){
+  const candidate=lookupPostalLocation(null,value);
+  setInvalid(candidate.kind==="invalid");
+  setLimit(10);
+  if(candidate.kind==="invalid"){setChecked("");return}
+  setQuery(candidate.query);setChecked(candidate.query);setCheckCount(n=>n+1);start();
+ }
+ function edit(value){
+  setQuery(value);setChecked("");setInvalid(false);setLimit(10);start();
+ }
+ return <section ref={root} className="mc-plan-card mc-postal-card mc-postal-simple" aria-labelledby="mc-postal-title">
+  <p className="mc-experience-eyebrow"><MapPin size={17}/> Pan-India hair donation</p>
+  <h3 id="mc-postal-title">Find your location</h3>
+  <p>Enter your city, town or PIN code. Only one is needed.</p>
+  <form className="mc-postal-lookup" onSubmit={e=>{e.preventDefault();check(query)}}>
+   <label htmlFor="mc-location-input">City or PIN code</label>
+   <div className="mc-postal-input-row"><div className="mc-search-input"><Search size={18} aria-hidden="true"/><input id="mc-location-input" type="search" value={query} onFocus={start} onChange={e=>edit(e.target.value)} placeholder="Hyderabad or 500003" autoComplete="off" maxLength={100} aria-invalid={invalid||undefined} aria-describedby={invalid?"mc-location-error":undefined}/></div><button className="mc-action mc-primary" type="submit">Check location <ArrowRight size={17}/></button></div>
+   {invalid&&<p id="mc-location-error" className="mc-experience-error" role="alert">Enter a valid six-digit PIN code or a place name.</p>}
+  </form>
+  {!checked&&<div className="mc-postal-quick mc-postal-local"><button type="button" onClick={()=>check("Hyderabad")}>Hyderabad</button><button type="button" onClick={()=>check("Secunderabad")}>Secunderabad</button></div>}
+  {checked&&!ready&&<p className="mc-postal-status" role="status">Checking India’s postal directory…</p>}
+  {ready&&<div className={"mc-postal-answer"+(result.kind==="found"?" is-found":"")} role="status" aria-live="polite">
+   {result.kind==="found"?<CheckCircle2 size={23} aria-hidden="true"/>:<Info size={23} aria-hidden="true"/>}
+   <div><strong>{result.kind==="found"?(result.isPin?"PIN code found":"Matching locations found"):result.kind==="not-found"?"Location not found in the directory":"Postal directory temporarily unavailable"}</strong>
+    <p>{result.kind==="found"?<>{result.query}{result.regions.length===1?" · "+result.regions[0]:""}{!result.isPin?" · "+result.pinCount.toLocaleString("en-IN")+" matching PIN code"+(result.pinCount===1?"":"s"):""}</>:<>You can still register for nationwide courier donation.</>}</p>
+    {result.kind==="unavailable"&&<button className="mc-text-link" type="button" onClick={()=>setLoad("loading")}>Retry location check</button>}
+   </div>
+  </div>}
+  <div className="mc-register-first">
+   <div className="mc-register-copy"><strong>Register first</strong><p>Get your registration ID before cutting. Doorstep collection is subject to team confirmation, and courier donation is available across India.</p></div>
+   <div className="mc-register-destination"><span key={checkCount} className={"mc-register-arrow"+(checked?" is-guiding":"")} aria-hidden="true"/><a href="/hair-registration" className="mc-action mc-primary mc-register-now">Register Now</a></div>
+  </div>
+  {result?.kind==="found"&&ready&&<details key={checked} className="mc-postal-details"><summary>View matching postal locations ({result.matches.length.toLocaleString("en-IN")})</summary><div className="mc-postal-results" aria-label="Matching postal locations">
+   {result.matches.slice(0,limit).map((entry,i)=><div className="mc-postal-location" key={entry.pin+entry.name+i}><strong>{entry.name} · {entry.pin}</strong><small>{[entry.district,entry.state].filter(Boolean).join(" · ")||"Administrative details not listed"}</small></div>)}
+   {result.matches.length>limit&&<button className="mc-postal-more" type="button" onClick={()=>setLimit(l=>l+20)}>Show more places</button>}
+  </div></details>}
+  <details className="mc-postal-source"><summary>Directory coverage and source</summary><p>{DIRECTORY_COUNTS.pins.toLocaleString("en-IN")} unique PIN codes · {DIRECTORY_COUNTS.offices.toLocaleString("en-IN")} post-office entries. All 28 states and 8 union territories. Based on the October 2025 snapshot of the <a target="_blank" rel="noopener noreferrer" href="https://www.data.gov.in/resource/all-india-pincode-directory-till-last-month">India Post PIN Directory</a>, via <a target="_blank" rel="noopener noreferrer" href="https://github.com/devzoy/indian-pincode">indian-pincode</a>, under the <a target="_blank" rel="noopener noreferrer" href="https://www.data.gov.in/Godl">Government Open Data License – India</a>. New and renamed areas may not appear; the directory does not certify collection availability.</p></details>
  </section>
 }

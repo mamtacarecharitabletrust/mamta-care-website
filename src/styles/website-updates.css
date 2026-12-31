@@ -30,50 +30,68 @@
 @media(max-width:680px){.mcct-public-outcomes .mcct-public-impact-header{align-items:flex-start;gap:8px}.mcct-registration-status{order:-1;padding:7px 11px}.mcct-registration-status.is-live{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.mcct-registration-status.is-live .mcct-registration-dot::after{animation:none;opacity:.75;transform:none}}
 
-/* A compact, gallery-quality milestone immediately after the homepage hero. */
+/* Editorial impact board: one continuous deep-green surface, generous
+   typography, and a single prominent live signal, without fabricated data. */
 .mcct-impact-feature{padding:0;background:transparent}
 .mcct-impact-feature .mcct-impact-milestone{
- display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.55fr);
- align-items:center;gap:14px 24px;padding:22px 26px!important;
- border:1px solid #cbd9cb;border-radius:17px!important;background:#fffdf8;color:#153f37;
- box-shadow:0 5px 20px #153f3810;
+ display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.45fr);
+ align-items:center;gap:18px 32px;padding:26px 32px 19px!important;
+ border:1px solid #285f4e;border-radius:19px!important;
+ background:radial-gradient(ellipse at 97% -55%,#41816a 0%,transparent 67%),linear-gradient(112deg,#103c32 0%,#154a3d 67%,#235b48 100%);
+ color:#fff7ea;box-shadow:0 10px 30px #123d3024;
 }
 .mcct-milestone-story{min-width:0}
-.mcct-milestone-eyebrow{display:block;color:#477765;font:700 12px/1.25 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
-.mcct-impact-feature .mcct-milestone-story h2{font:500 clamp(25px,2.8vw,39px)/1.12 Georgia,serif;color:#16463b;margin:0 0 7px;letter-spacing:-.03em}
-.mcct-milestone-story p{font:400 13px/1.45 system-ui,sans-serif;color:#537066;margin:0}
-.mcct-impact-feature .mcct-milestone-figures{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:10px;min-width:0}
-.mcct-impact-feature .mcct-milestone-figures .mcct-public-stat{position:relative;min-width:0;justify-content:center;border-radius:12px;background:#f6f0e3;border:1px solid #e8ddc7;color:#164439;padding:15px 17px!important;min-height:121px;box-shadow:none}
-.mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations{background:#164d41;border-color:#164d41;min-height:140px;padding-top:31px!important}
-.mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations strong{font-size:clamp(44px,6vw,73px);color:#fff7e8;line-height:1;letter-spacing:-.055em}
-.mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations>span:last-child{font-size:14px;color:#edf9ee;font-weight:650;line-height:1.3;letter-spacing:0}
-.mcct-impact-feature .mcct-milestone-figures .mcct-stat-wigs strong{font-size:clamp(38px,4.6vw,58px);color:#174c3e;line-height:1;letter-spacing:-.04em}
-.mcct-impact-feature .mcct-milestone-figures .mcct-stat-wigs>span{font-size:14px;color:#3f6354;font-weight:650;line-height:1.3}
-.mcct-impact-feature .mcct-registration-status{display:inline-flex;position:absolute;top:10px;right:12px;margin:0;min-height:24px;padding:5px 9px;color:#f6fbf5;font-size:10px;gap:6px;line-height:1.2}
-.mcct-impact-feature .mcct-registration-status.is-live{color:#8b1428;background:#fff4f2;border-color:#ffc7cd;font-size:10px}
+.mcct-milestone-eyebrow{display:flex;align-items:center;gap:9px;color:#ebc99d;font:700 12px/1.25 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+.mcct-milestone-eyebrow::before{content:"";display:block;width:23px;height:1px;background:#efc99b;flex:none}
+.mcct-impact-feature .mcct-milestone-story h2{font:500 clamp(25px,2.9vw,40px)/1.12 Georgia,serif;color:#fff8ec;margin:0 0 10px;letter-spacing:-.04em}
+.mcct-milestone-story h2 em{font-weight:400;color:#f4cfa5}
+.mcct-milestone-story p{font:400 13px/1.45 system-ui,sans-serif;color:#d5e6da;margin:0}
+.mcct-impact-feature .mcct-milestone-figures{grid-template-columns:minmax(0,1.22fr) minmax(0,.78fr);gap:0;min-width:0;align-items:stretch}
+.mcct-impact-feature .mcct-milestone-figures .mcct-public-stat{
+ position:relative;min-width:0;justify-content:flex-end;border-radius:0;background:none;border:0;color:#fff7ea;
+ padding:24px 22px 6px!important;min-height:145px;box-shadow:none;
+}
+.mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations{border-left:1px solid #ffffff2e;padding:32px 25px 6px!important}
+.mcct-impact-feature .mcct-milestone-figures .mcct-stat-wigs{border-left:1px solid #ffffff2e}
+.mcct-impact-feature .mcct-milestone-figures .mcct-public-stat strong{font-variant-numeric:tabular-nums;white-space:nowrap;font-family:system-ui,sans-serif;font-weight:650;letter-spacing:-.065em}
+.mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations strong{font-size:clamp(49px,6.4vw,86px);color:#fff8eb;line-height:1}
+.mcct-impact-feature .mcct-milestone-figures .mcct-stat-wigs strong{font-size:clamp(43px,4.8vw,66px);color:#f4d7b3;line-height:1.08}
+.mcct-impact-feature .mcct-milestone-figures .mcct-public-stat>span:last-child{font:600 14px/1.4 system-ui,sans-serif;color:#eaf3e8;letter-spacing:0;margin-top:8px}
+.mcct-impact-feature .mcct-registration-status{display:inline-flex;position:absolute;top:0;left:25px;right:auto;margin:0;min-height:24px;padding:5px 10px;color:#f6fbf5;font-size:10px;gap:7px;line-height:1.2}
+.mcct-impact-feature .mcct-registration-status.is-live{color:#8b1428;background:#fff5f3;border-color:#ffc7cd;font-size:11px}
 .mcct-impact-feature .mcct-registration-status .mcct-registration-dot{margin:0;background:#d0dbd1;width:7px;height:7px;display:inline-block;flex:none}
 .mcct-impact-feature .mcct-registration-status.is-live .mcct-registration-dot{background:#d82744}
 .mcct-impact-feature .mcct-registration-status .mcct-registration-dot::after{animation-duration:2.4s}
 .mcct-impact-feature .mcct-public-stat:only-child{grid-column:1/-1}
-.mcct-milestone-source{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding-top:10px;border-top:1px solid #e4e9dd;color:#526d63;font:500 11px/1.4 system-ui,sans-serif}
+.mcct-milestone-source{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 16px;padding-top:13px;border-top:1px solid #ffffff32;color:#d4e7d8;font:500 11px/1.5 system-ui,sans-serif}
 .mcct-milestone-source span:last-child{font-variant-numeric:tabular-nums}
-.mcct-milestone-unavailable{margin:0;color:#54675d;font-size:14px;padding:13px 0}
+.mcct-milestone-unavailable{margin:0;color:#e0eee2;font-size:14px;padding:13px 0}
 .mc-home-impact-feature{margin-top:15px!important}
 .mc-home-impact-feature .mcct-public-impact{background:transparent;padding:0}
 .mc-home-impact:not(.mc-home-impact-feature):empty{margin-top:0}
+@media(max-width:900px){
+ .mcct-impact-feature .mcct-impact-milestone{gap:14px 20px;padding:23px 23px 17px!important}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-public-stat{padding-right:13px!important;padding-left:15px!important}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations{padding-left:17px!important}
+ .mcct-impact-feature .mcct-registration-status{left:17px}
+}
 @media(max-width:760px){
- .mcct-impact-feature .mcct-impact-milestone{grid-template-columns:1fr;padding:15px!important;gap:10px;border-radius:14px!important}
- .mcct-milestone-eyebrow{font-size:10px;margin-bottom:5px}
- .mcct-impact-feature .mcct-milestone-story h2{font-size:clamp(23px,5.7vw,30px);margin-bottom:4px}
+ .mcct-impact-feature .mcct-impact-milestone{grid-template-columns:1fr;padding:19px 17px 13px!important;gap:15px;border-radius:15px!important}
+ .mcct-milestone-eyebrow{font-size:10px;margin-bottom:8px}
+ .mcct-impact-feature .mcct-milestone-story h2{font-size:clamp(24px,6vw,33px);margin-bottom:5px}
  .mcct-milestone-story h2 br{display:none}
  .mcct-milestone-story p{font-size:12px}
- .mcct-impact-feature .mcct-milestone-figures{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:8px}
- .mcct-impact-feature .mcct-milestone-figures .mcct-public-stat{min-height:113px;padding:12px!important}
- .mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations{padding-top:34px!important}
- .mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations strong{font-size:clamp(36px,10vw,48px)}
- .mcct-impact-feature .mcct-milestone-figures .mcct-stat-wigs strong{font-size:clamp(32px,8vw,44px)}
- .mcct-impact-feature .mcct-milestone-figures .mcct-public-stat>span:last-child{font-size:12px}
- .mcct-impact-feature .mcct-registration-status{top:7px;right:7px;font-size:9px;padding:4px 7px;min-height:21px}
- .mcct-impact-feature .mcct-registration-status.is-live{font-size:9px}
- .mcct-milestone-source{font-size:10px;padding-top:7px}
+ .mcct-impact-feature .mcct-milestone-figures{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:0;padding-top:13px;border-top:1px solid #ffffff26}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-public-stat{min-height:111px;padding:28px 13px 2px!important}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations{border-left:0;padding-left:0!important}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations strong{font-size:clamp(38px,11vw,53px)}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-stat-wigs strong{font-size:clamp(34px,9vw,46px)}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-public-stat>span:last-child{font-size:12px;margin-top:6px}
+ .mcct-impact-feature .mcct-registration-status{top:0;left:0;font-size:9px;padding:4px 8px;min-height:22px}
+ .mcct-impact-feature .mcct-registration-status.is-live{font-size:10px}
+ .mcct-milestone-source{font-size:10px;padding-top:10px}
+}
+@media(max-width:350px){
+ .mcct-impact-feature .mcct-milestone-figures .mcct-stat-registrations strong{font-size:38px}
+ .mcct-impact-feature .mcct-milestone-figures .mcct-public-stat>span:last-child{font-size:11px}
 }

@@ -37,3 +37,15 @@ export function searchPostalDirectory(db,rawQuery="",state=""){
 export function postOfficesForPin(db,pin){
  return (db?.pins.get(pin)||[]).flatMap(row=>row.names.map(name=>({name,pin,district:row.district,state:row.state})));
 }
+
+// A single PIN or place name is sufficient. Postal matches describe locations,
+// never verified pickup availability or the user's exact address.
+export function lookupPostalLocation(db, rawQuery) {
+ const query=String(rawQuery??"").trim(),isPin=/^[1-9]\d{5}$/.test(query);
+ if(!query || ( /^\d+$/.test(query) && !isPin ) || (!isPin && normalizePlace(query).length<2))
+  return {kind:"invalid",query,isPin,matches:[],pinCount:0,regions:[]};
+ if(!db)return {kind:"unavailable",query,isPin,matches:[],pinCount:0,regions:[]};
+ const matches=isPin?postOfficesForPin(db,query):searchPostalDirectory(db,query).map(({row,name})=>({name,pin:row.pin,district:row.district,state:row.state}));
+ const regions=[...new Set(matches.map(({district,state})=>[district,state].filter(Boolean).join(", ")).filter(Boolean))];
+ return {kind:matches.length?"found":"not-found",query,isPin,matches,pinCount:new Set(matches.map(m=>m.pin)).size,regions};
+}
