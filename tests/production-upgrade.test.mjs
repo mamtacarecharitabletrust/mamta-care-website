@@ -58,3 +58,31 @@ test("security deposit explicitly discloses nonrefundable component",()=>{
  assert.match(code,/₹2,000 is a non-refundable processing component/);
  assert.match(code,/up to ₹8,000 is refundable/);
 });
+
+test("language directory has a distinct static file, legacy rewrites and a nonblank fallback",()=>{
+ const config=JSON.parse(readFileSync("vercel.json","utf8"));
+ const exact=config.rewrites.find(r=>r.source==="/languages");
+ assert.equal(exact.destination,"/languages.html");
+ assert.ok(config.rewrites.some(r=>r.source==="/languages/"&&r.destination==="/languages.html"));
+ assert.ok(config.rewrites.some(r=>r.source.startsWith("/languages/:locale(")&&r.destination==="/language-guides/:locale.html"));
+ const app=readFileSync("src/App.jsx","utf8");
+ assert.match(app,/path="\/languages" element=\{<LanguageDirectoryFallback \/>\}/);
+ assert.match(app,/path="\/:locale\/hair-donation\/india" element=\{<LanguageGuideFallback \/>\}/);
+ const fallback=readFileSync("src/LanguageDirectoryFallback.jsx","utf8");
+ assert.match(fallback,/guides\[code\]\|\|englishGuide/);
+ assert.match(fallback,/languages\.map/);
+ const gen=readFileSync("scripts/generate-language-guides.mjs","utf8");
+ assert.match(gen,/writeFileSync\(join\(root,"languages.html"\),directory\)/);
+ assert.match(gen,/Translation awaiting review/);
+ assert.match(gen,/esc\(prepare\)/);
+});
+
+test("existing charitable work is visible on the homepage with prior publication assets",()=>{
+ const home=readFileSync("src/HomeExperience.jsx","utf8");
+ const work=readFileSync("src/OurWorkShowcase.jsx","utf8");
+ assert.match(home,/<OurWorkShowcase\/>/);
+ assert.ok(home.indexOf("<OurWorkShowcase/>")<home.indexOf('id="head-shave"'));
+ for(const image of ["IMG-20260928-WA0013.jpg.jpeg","IMG-20260928-WA0018.jpg.jpeg","IMG-20260928-WA0019.jpg.jpeg"])assert.ok(work.includes(image));
+ assert.match(work,/href="\/go-green"/);
+ assert.match(work,/href="\/work#community-care"/);
+});

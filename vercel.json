@@ -71,7 +71,43 @@
     },
     {
       "source": "/languages",
-      "destination": "/language-guides/index.html"
+      "destination": "/languages.html"
+    },
+    {
+      "source": "/languages/",
+      "destination": "/languages.html"
+    },
+    {
+      "source": "/languages/en",
+      "destination": "/regional-guides/india.html"
+    },
+    {
+      "source": "/languages/en/",
+      "destination": "/regional-guides/india.html"
+    },
+    {
+      "source": "/languages/:locale(hi|te|ta|kn|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok|sd|ks|doi|mai|mni|brx|sat)",
+      "destination": "/language-guides/:locale.html"
+    },
+    {
+      "source": "/languages/:locale(hi|te|ta|kn|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok|sd|ks|doi|mai|mni|brx|sat)/",
+      "destination": "/language-guides/:locale.html"
+    },
+    {
+      "source": "/:locale(hi|te|ta|kn|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok|sd|ks|doi|mai|mni|brx|sat)/hair-donation/india/",
+      "destination": "/language-guides/:locale.html"
+    },
+    {
+      "source": "/en/hair-donation/india",
+      "destination": "/regional-guides/india.html"
+    },
+    {
+      "source": "/en/hair-donation/india/",
+      "destination": "/regional-guides/india.html"
+    },
+    {
+      "source": "/hair-donation/india/",
+      "destination": "/regional-guides/india.html"
     },
     {
       "source": "/:locale(hi|te|ta|kn|ml|mr|bn|gu|pa|or|as|ur|ne|sa|kok|sd|ks|doi|mai|mni|brx|sat)/hair-donation/india",

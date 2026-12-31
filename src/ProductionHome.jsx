@@ -5,29 +5,15 @@ const hairPhoto="/registration-guides/haircut-approved.webp";
 import fabrication from "./assets/33.jpg.jpeg";
 import wig from "./assets/wig-support.png";
 import TrustNotice from "./TrustNotice";
-import {languages, languagePath} from "./data/languages.mjs";
+import {languages} from "./data/languages.mjs";
 
 export function LanguageChooser() {
-  const [preferred, setPreferred] = useState("en");
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mc-guide-language");
-      if (languages.some(l => l.code === saved)) setPreferred(saved);
-    } catch {}
-  }, []);
-  return <label className="mc-language-select">
-    <Globe2 size={20} aria-hidden="true"/>
-    <span className="mc-visually-hidden">Choose language for hair donation guidance</span>
-    <select value={preferred} onChange={e => {
-      const code = e.target.value;
-      setPreferred(code);
-      try {localStorage.setItem("mc-guide-language", code);} catch {}
-      window.location.assign(languagePath(code));
-    }} aria-label="Hair donation guide language">
-      {languages.map(l => <option key={l.code} value={l.code}>{l.name}{l.review ? " *" : ""}</option>)}
-    </select>
-    <a href={languagePath(preferred)} aria-label="Open selected language guide"><ArrowUpRight size={18}/></a>
-  </label>;
+  const [preferred,setPreferred]=useState("en");
+  useEffect(()=>{
+    try {const saved=localStorage.getItem("mc-guide-language");if(languages.some(l=>l.code===saved))setPreferred(saved)}catch{}
+  },[]);
+  const label=preferred==="en"?"Languages":languages.find(l=>l.code===preferred)?.name||"Languages";
+  return <a className="mc-language-select mc-language-link" href="/languages" aria-label="Choose language" title="Choose language"><Globe2 size={20} aria-hidden="true"/><span>{label}</span></a>;
 }
 
 export function ProductionHero() {
