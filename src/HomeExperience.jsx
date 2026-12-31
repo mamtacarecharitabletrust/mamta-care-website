@@ -53,6 +53,7 @@ export default function HomeExperience(){
    </div>
    <div className="mc-home-photo"><img src={hero} alt="Illustration showing a hair donation at a salon" fetchPriority="high" decoding="async"/><span><Scissors size={15}/> Haircut · 14 usable inches or more</span></div>
   </section>
+  <div id="mcct-public-impact-feature" className="mc-home-impact mc-home-impact-feature" data-purpose="featured-public-impact"/>
   <section className="mc-home-tools" id="plan-donation" aria-label="Donation planning and tracking">
     {tools.map(({Icon,title,note,href})=><a key={href} href={href}><Icon size={23} strokeWidth={1.8}/><div><strong>{title}</strong><small>{note}</small></div><ArrowUpRight size={17} className="mc-tool-arrow"/></a>)}
   </section>

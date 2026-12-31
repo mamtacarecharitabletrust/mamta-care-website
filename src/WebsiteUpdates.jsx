@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Website-only impact content. This feed never queries the private Donor Desk
@@ -44,20 +45,27 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "sh
 function usePublishedWebsiteUpdates() {
   const [content, setContent] = useState(null);
   const [metrics, setMetrics] = useState(null);
+  const [contentReady, setContentReady] = useState(false);
+  const [metricsReady, setMetricsReady] = useState(false);
   useEffect(() => {
     let live = true;
     let running = false;
+    let controller;
     const get = async () => {
       if (!live || running || document.visibilityState === "hidden") return;
       running = true;
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
       try {
-        const response = await fetch(FEED, { cache: "no-store", headers: { Accept: "application/json" } });
+        const response = await fetch(FEED, { cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" } });
         if (!response.ok) return;
         const next = validContent(await response.json());
         if (live && next) setContent(next);
       } catch {
         // Preserve the last confirmed public update during temporary outages.
       } finally {
+        clearTimeout(timeout);
+        if (live) setContentReady(true);
         running = false;
       }
     };
@@ -66,6 +74,7 @@ function usePublishedWebsiteUpdates() {
     get();
     return () => {
       live = false;
+      controller?.abort();
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", get);
     };
@@ -90,12 +99,13 @@ function usePublishedWebsiteUpdates() {
             !Number.isSafeInteger(data.completed) || !Number.isSafeInteger(data.pending) ||
             data.total < 0 || data.completed < 0 || data.pending < 0 ||
             data.total !== data.completed + data.pending) throw new Error("Invalid reporting totals");
-        if (active) setMetrics({ registrations: data.total, live: true });
+        if (active) setMetrics({ registrations: data.total, live: true, checkedAt: Date.now() });
       } catch {
         // Retain the last confirmed figure, but never label a failed refresh as live.
         markUnavailable();
       } finally {
         clearTimeout(timeout);
+        if (active) setMetricsReady(true);
         inFlight = false;
       }
     };
@@ -109,17 +119,16 @@ function usePublishedWebsiteUpdates() {
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
-  return { content, metrics };
+  return { content, metrics, contentReady, metricsReady };
 }
 
-function ImpactNumber({ amount, label }) {
-  return <div className="mcct-public-stat"><strong>{Number.isSafeInteger(amount) && amount >= 0 ? numberFormat.format(amount) : "—"}</strong><span>{label}</span></div>;
+function ImpactNumber({ amount, label, primary = false, children }) {
+  return <div className={"mcct-public-stat" + (primary ? " mcct-stat-registrations" : " mcct-stat-wigs")}>{children}<strong>{Number.isSafeInteger(amount) && amount >= 0 ? numberFormat.format(amount) : "—"}</strong><span>{label}</span></div>;
 }
 
-export default function WebsiteUpdates() {
-  const { content, metrics } = usePublishedWebsiteUpdates();
+export default function WebsiteUpdates({ impactTarget = null }) {
+  const { content, metrics, contentReady, metricsReady } = usePublishedWebsiteUpdates();
   const designPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mcct_preview") === "1";
-  if (!content && !metrics && !designPreview) return <section className="mcct-public-impact"><div className="mcct-public-impact-inner"><p role="status">Published impact figures are currently unavailable. They will appear when the reporting service responds.</p></div></section>;
   const published = content || { drives: [], photos: [] };
   const registrations = Number.isSafeInteger(metrics?.registrations) ? metrics.registrations : null;
   const registrationIsLive = registrations !== null && metrics?.live === true;
@@ -138,31 +147,39 @@ export default function WebsiteUpdates() {
     .sort((a,b) => b.date.localeCompare(a.date))
     .slice(0, 4);
 
+  const checkedAt = Number.isSafeInteger(metrics?.checkedAt)
+    ? new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(metrics.checkedAt)
+    : null;
+  const badge = <span className={"mcct-registration-status" + (registrationIsLive ? " is-live" : "")} role="status" title={registrationIsLive ? "Registration counter refreshed automatically every two minutes" : "Registration total is not currently live"}>
+    <span className="mcct-registration-dot" aria-hidden="true"/>
+    {registrationIsLive ? "LIVE" : registrations !== null ? "LAST REPORTED" : "REPORTED IMPACT"}
+  </span>;
+  const impact = (
+    <section className="mcct-public-impact mcct-impact-feature" aria-labelledby="mcct-public-impact-title">
+      {designPreview && registrations === null && wigsDonated === null && <p className="mcct-public-preview-note" role="note">Design preview · Connected donation figures are unavailable.</p>}
+      <div className="mcct-public-impact-card mcct-public-outcomes mcct-impact-milestone">
+        <div className="mcct-milestone-story">
+          <span className="mcct-milestone-eyebrow">Our impact</span>
+          <h2 id="mcct-public-impact-title">Every donation.<br/> A step towards hope.</h2>
+          <p>Made possible by people like you.</p>
+        </div>
+        {hasImpact ? <div className="mcct-milestone-figures mcct-public-impact-grid">
+          {(registrations !== null || designPreview) && <ImpactNumber amount={registrations} label="Hair donation registrations" primary>{badge}</ImpactNumber>}
+          {(wigsDonated !== null || designPreview) && <ImpactNumber amount={wigsDonated} label="Wigs donated" />}
+        </div> : <p className="mcct-milestone-unavailable" role="status">{!metricsReady || !contentReady ? "Connecting to Mamta Care’s reporting system…" : "Published impact figures are temporarily unavailable."}</p>}
+        {hasImpact && <div className="mcct-milestone-source">
+          <span>From Mamta Care’s published registration and wig records.</span>
+          {registrations !== null && <span>{checkedAt ? "Last checked " + checkedAt + " IST · " : ""}Refreshes every 2 minutes</span>}
+        </div>}
+      </div>
+    </section>
+  );
+  const hasUpdates = !!((published.announcements || []).length || (published.promotions || []).length || upcoming.length || recent.length || (published.photos || []).length);
   return (
-    <section className="mcct-public-impact" aria-label="Mamta Care impact and updates">
+    <>
+    {impactTarget ? createPortal(impact, impactTarget) : impact}
+    {hasUpdates && <section className="mcct-public-impact" aria-label="Mamta Care updates">
       <div className="mcct-public-impact-inner">
-        {designPreview && registrations === null && wigsDonated === null && (
-          <p className="mcct-public-preview-note" role="note">Design preview · Connected donation figures are unavailable.</p>
-        )}
-        {hasImpact && (
-          <div className="mcct-public-impact-card mcct-public-outcomes">
-            <div className="mcct-public-impact-header">
-              <div>
-                <h2 id="mcct-public-impact-title">Every donation. A step towards hope.</h2>
-              </div>
-              <span className={"mcct-registration-status" + (registrationIsLive ? " is-live" : "")} role="status" title={registrationIsLive ? "Registration counter refreshed automatically every two minutes" : "Registration total is not currently live"}>
-                <span className="mcct-registration-dot" aria-hidden="true"/>
-                {registrationIsLive ? "LIVE" : registrations !== null ? "LAST REPORTED" : "REPORTED IMPACT"}
-              </span>
-            </div>
-            <div className="mcct-public-impact-grid">
-              {(registrations !== null || designPreview) && <ImpactNumber amount={registrations} label="Hair donation registrations" />}
-              {(wigsDonated !== null || designPreview) && <ImpactNumber amount={wigsDonated} label="Wigs donated" />}
-            </div>
-            <p className="mcct-public-disclaimer">Registration totals refresh automatically every two minutes. Wigs donated are tracked separately.</p>
-          </div>
-        )}
-
         {!!(published.announcements || []).length && (
           <div className="mcct-public-announcements" aria-label="Latest Mamta Care announcements">
             {published.announcements.map((announcement) => (
@@ -242,6 +259,7 @@ export default function WebsiteUpdates() {
           </div>
         )}
       </div>
-    </section>
+    </section>}
+    </>
   );
 }

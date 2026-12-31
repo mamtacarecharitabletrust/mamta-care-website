@@ -55,8 +55,8 @@ test("SQL only reads D1 and excludes archived/closed statuses",()=>{
 test("public homepage shows verified total registrations and wigs, with live status and no operational queue",()=>{
  assert.doesNotMatch(website,/DONOR_DESK_OPERATIONS_FEED|operational-impact|current active follow-ups|LIVE DONOR DESK|Pending donations|Hair donations completed/);
  assert.match(website,/data\.total !== data\.completed \+ data\.pending/);
- assert.match(website,/setMetrics\(\{ registrations: data\.total, live: true \}\)/);
- assert.match(website,/ImpactNumber amount=\{registrations\} label="Hair donation registrations"/);
+ assert.match(website,/setMetrics\(\{ registrations: data\.total, live: true, checkedAt: Date\.now\(\) \}\)/);
+ assert.match(website,/ImpactNumber amount=\{registrations\} label="Hair donation registrations" primary/);
  assert.match(website,/ImpactNumber amount=\{wigsDonated\} label="Wigs donated"/);
  assert.match(website,/registrationIsLive \? "LIVE" : registrations !== null \? "LAST REPORTED"/);
  assert.match(website,/previous \? \{ \.\.\.previous, live: false \}/);
@@ -64,4 +64,16 @@ test("public homepage shows verified total registrations and wigs, with live sta
  assert.match(website,/wigsDonated === null && !drives\.length/);
  assert.match(css,/\.mcct-registration-status\.is-live/);
  assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test("prominent live milestone is directly after hero with published updates in their original section",()=>{
+ const home=readFileSync("src/HomeExperience.jsx","utf8");
+ const embed=readFileSync("src/WebsiteUpdatesEmbed.jsx","utf8");
+ assert.ok(home.indexOf('id="mcct-public-impact-feature"')<home.indexOf('id="plan-donation"'));
+ assert.ok(home.indexOf('id="mcct-weekly-website-anchor"')>home.indexOf("<OurWorkShowcase/>"));
+ assert.match(embed,/WebsiteUpdates impactTarget=\{target.impact\}/);
+ assert.match(website,/createPortal\(impact, impactTarget\)/);
+ assert.match(website,/From Mamta Care’s published registration and wig records/);
+ assert.match(website,/Last checked/);
+ assert.doesNotMatch(website,/Math\.random\(/);
 });
