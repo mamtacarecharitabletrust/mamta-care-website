@@ -72,20 +72,42 @@ function usePublishedWebsiteUpdates() {
   }, []);
   useEffect(() => {
     let active = true;
+    let inFlight = false;
+    let controller;
+    const markUnavailable = () => {
+      if (active) setMetrics(previous => previous ? { ...previous, live: false } : null);
+    };
     const update = async () => {
+      if (!active || inFlight || document.visibilityState === "hidden") return;
+      inFlight = true;
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
       try {
-        const r = await fetch(HAIR_METRICS_FEED, { cache: "no-store" });
-        if (!r.ok) return;
+        const r = await fetch(HAIR_METRICS_FEED, { cache: "no-store", signal: controller.signal });
+        if (!r.ok) throw new Error("Reporting service unavailable");
         const data = await r.json();
-        if (active && data.ok && Number.isSafeInteger(data.total) &&
-            Number.isSafeInteger(data.completed) && Number.isSafeInteger(data.pending) &&
-            data.total >= 0 && data.completed >= 0 && data.pending >= 0 &&
-            data.total === data.completed + data.pending) setMetrics({ completed: data.completed });
-      } catch { /* retain most recent valid totals */ }
+        if (data.ok !== true || !Number.isSafeInteger(data.total) ||
+            !Number.isSafeInteger(data.completed) || !Number.isSafeInteger(data.pending) ||
+            data.total < 0 || data.completed < 0 || data.pending < 0 ||
+            data.total !== data.completed + data.pending) throw new Error("Invalid reporting totals");
+        if (active) setMetrics({ registrations: data.total, live: true });
+      } catch {
+        // Retain the last confirmed figure, but never label a failed refresh as live.
+        markUnavailable();
+      } finally {
+        clearTimeout(timeout);
+        inFlight = false;
+      }
     };
     update();
     const interval = setInterval(update, 120000);
-    return () => { active = false; clearInterval(interval); };
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      active = false;
+      controller?.abort();
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
   return { content, metrics };
 }
@@ -99,9 +121,10 @@ export default function WebsiteUpdates() {
   const designPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mcct_preview") === "1";
   if (!content && !metrics && !designPreview) return <section className="mcct-public-impact"><div className="mcct-public-impact-inner"><p role="status">Published impact figures are currently unavailable. They will appear when the reporting service responds.</p></div></section>;
   const published = content || { drives: [], photos: [] };
-  const completed = Number.isSafeInteger(metrics?.completed) ? metrics.completed : null;
+  const registrations = Number.isSafeInteger(metrics?.registrations) ? metrics.registrations : null;
+  const registrationIsLive = registrations !== null && metrics?.live === true;
   const wigsDonated = Number.isSafeInteger(content?.wigsDonated) ? content.wigsDonated : null;
-  const hasImpact = completed !== null || wigsDonated !== null || designPreview;
+  const hasImpact = registrations !== null || wigsDonated !== null || designPreview;
   const indiaDateParts = new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Kolkata" }).formatToParts(new Date());
   const indiaPart = (type) => indiaDateParts.find((part) => part.type === type)?.value || "";
   const indiaToday = `${indiaPart("year")}-${indiaPart("month")}-${indiaPart("day")}`;
@@ -118,22 +141,25 @@ export default function WebsiteUpdates() {
   return (
     <section className="mcct-public-impact" aria-label="Mamta Care impact and updates">
       <div className="mcct-public-impact-inner">
-        {designPreview && completed === null && wigsDonated === null && (
+        {designPreview && registrations === null && wigsDonated === null && (
           <p className="mcct-public-preview-note" role="note">Design preview · Connected donation figures are unavailable.</p>
         )}
         {hasImpact && (
           <div className="mcct-public-impact-card mcct-public-outcomes">
             <div className="mcct-public-impact-header">
               <div>
-                <h2 id="mcct-public-impact-title">Your kindness, making a difference.</h2>
+                <h2 id="mcct-public-impact-title">Every donation. A step towards hope.</h2>
               </div>
-              <span className="mcct-public-impact-caption">Our impact</span>
+              <span className={"mcct-registration-status" + (registrationIsLive ? " is-live" : "")} role="status" title={registrationIsLive ? "Registration counter refreshed automatically every two minutes" : "Registration total is not currently live"}>
+                <span className="mcct-registration-dot" aria-hidden="true"/>
+                {registrationIsLive ? "LIVE" : registrations !== null ? "LAST REPORTED" : "REPORTED IMPACT"}
+              </span>
             </div>
             <div className="mcct-public-impact-grid">
-              {(completed !== null || designPreview) && <ImpactNumber amount={completed} label="Hair donations completed" />}
+              {(registrations !== null || designPreview) && <ImpactNumber amount={registrations} label="Hair donation registrations" />}
               {(wigsDonated !== null || designPreview) && <ImpactNumber amount={wigsDonated} label="Wigs donated" />}
             </div>
-            <p className="mcct-public-disclaimer">Figures from Mamta Care’s published records. Hair donation and wig distribution are tracked separately.</p>
+            <p className="mcct-public-disclaimer">Registration totals refresh automatically every two minutes. Wigs donated are tracked separately.</p>
           </div>
         )}
 

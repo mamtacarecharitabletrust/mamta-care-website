@@ -19,3 +19,13 @@
 .mcct-public-outcomes .mcct-public-stat span{font-size:15px;font-weight:600;color:#e4f1e7;line-height:1.4;margin-top:7px}
 .mcct-public-outcomes .mcct-public-disclaimer{margin:12px 0 0;color:#d5e7d9}
 @media(max-width:680px){.mcct-public-outcomes .mcct-public-impact-header{align-items:flex-start;flex-direction:column;gap:4px;margin-bottom:12px}.mcct-public-outcomes .mcct-public-impact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mcct-public-outcomes .mcct-public-stat:only-child{grid-column:1/-1}.mcct-public-outcomes .mcct-public-stat{padding:15px 11px}.mcct-public-outcomes .mcct-public-stat strong{font-size:clamp(31px,8vw,42px)}.mcct-public-outcomes .mcct-public-stat span{font-size:13px}}
+
+/* Live registration tally: an elegant red signal, only while the feed is healthy. */
+.mcct-registration-status{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex-shrink:0;white-space:nowrap;padding:9px 13px;border:1px solid #ffffff48;border-radius:999px;color:#e7eee9;background:#ffffff0d;font:750 11px/1.2 system-ui,sans-serif;letter-spacing:.1em}
+.mcct-registration-status.is-live{background:#fff4f2;color:#8b1428;border-color:#ffc7cd;box-shadow:0 5px 20px #510b1b25;font-size:12px}
+.mcct-registration-dot{width:9px;height:9px;border-radius:50%;background:#d0dbd1;position:relative;flex:none}
+.mcct-registration-status.is-live .mcct-registration-dot{background:#d82744;box-shadow:0 0 0 3px #d8274423}
+.mcct-registration-status.is-live .mcct-registration-dot::after{content:"";position:absolute;inset:-4px;border:1px solid #d82744;border-radius:50%;animation:mcct-live-signal 2.4s ease-out infinite}
+@keyframes mcct-live-signal{0%{opacity:.75;transform:scale(.72)}75%,100%{opacity:0;transform:scale(1.65)}}
+@media(max-width:680px){.mcct-public-outcomes .mcct-public-impact-header{align-items:flex-start;gap:8px}.mcct-registration-status{order:-1;padding:7px 11px}.mcct-registration-status.is-live{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.mcct-registration-status.is-live .mcct-registration-dot::after{animation:none;opacity:.75;transform:none}}
