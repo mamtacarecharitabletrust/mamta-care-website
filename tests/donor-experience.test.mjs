@@ -2,10 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const home=readFileSync("src/App.jsx","utf8");
-const hero=readFileSync("src/ProductionHome.jsx","utf8");
+const hero=readFileSync("src/HomeExperience.jsx","utf8");
 const experience=readFileSync("src/DonorExperience.jsx","utf8");
-test("restored donation and post-shave program appear before the existing journey",()=>{
- assert.match(home,/<CompleteDonation \/>\s*<HairGrowthProgram \/>\s*<DonationPlanning \/>\s*<PublicJourney \/>/);
+test("homepage offers every restored donation feature through dedicated routes",()=>{
+ assert.match(home,/<HomeExperience\/>/);
+ assert.match(home,/path="\/plan-your-donation" element=\{<DonationPlanning \/>\}/);
+ assert.match(home,/path="\/donation-journey" element=\{<PublicJourney \/>\}/);
+ assert.match(hero,/hair-registration\?method=head_shave/);
+ assert.match(hero,/hair-growth\?after=head-shave/);
+ for(const tool of ["length","photo","collection"])assert.ok(hero.includes("/plan-your-donation?tool="+tool));
+ for(const tool of ["length","photo","collection"])assert.ok(experience.includes('hidden={tool!=="'+tool+'"}'));
+ assert.match(hero,/Donate hair\.<br\/><em>Give comfort\.<\/em>/);
  assert.match(home,/path="\/hair-growth"/);
  assert.doesNotMatch(hero,/Free wigs, transparent conditions/);
  assert.match(experience,/hair-registration\?method=head_shave/);

@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
-import {ArrowRight,ArrowUpRight,CheckCircle2,HeartHandshake,Ruler,Scissors,Sparkles,Sprout} from "lucide-react";
+import {ArrowRight,ArrowUpRight,CheckCircle2,HeartHandshake,Ruler,Scissors,Sparkles,Sprout,Camera,MapPin} from "lucide-react";
 import PostalCollection from "./PostalCollection";
+import {useSearchParams} from "react-router-dom";
 import HairPhotoMeasurement from "./HairPhotoMeasurement";
 import {evaluateManualLength,showLength} from "./data/hair-measurement.mjs";
 import "./styles/donor-experience.css";
@@ -100,6 +101,9 @@ export function CompleteDonation() {
 }
 
 export function DonationPlanning(){
+ const [params,setParams]=useSearchParams();
+ const choices=[{id:"length",label:"Measure hair",Icon:Ruler},{id:"photo",label:"Check a photo",Icon:Camera},{id:"collection",label:"Check PIN code",Icon:MapPin}];
+ const tool=choices.some(c=>c.id===params.get("tool"))?params.get("tool"):"length";
  const [length,setLength]=useState(""),[unit,setUnit]=useState("in"),[checked,setChecked]=useState(false);
  const answer=evaluateManualLength(length,unit);
  function changeUnit(next){
@@ -107,18 +111,19 @@ export function DonationPlanning(){
   setUnit(next);setChecked(false);
  }
  const message=answer?"Hello Mamta Care, I measured "+showLength(answer.inches)+" inches ("+showLength(answer.cm)+" cm) of usable hair. Can you help me understand my donation options before cutting?":"";
- return <section className="mc-donor-section mc-planning" id="plan-donation" aria-labelledby="mc-planning-title">
-  <p className="mc-experience-eyebrow">Before you cut</p><h2 id="mc-planning-title">Plan your donation.</h2>
+ return <section className="mc-donor-section mc-planning mc-planning-single" id="plan-donation" aria-labelledby="mc-planning-title">
+  <a className="mc-text-link" href="/">← Home</a><h1 id="mc-planning-title">Plan your donation.</h1><p>Choose the check you need before registering.</p>
+  <div className="mc-planner-tabs" role="group" aria-label="Choose donation planning tool">{choices.map(({id,label,Icon})=><button key={id} type="button" aria-pressed={tool===id} onClick={()=>setParams({tool:id})}><Icon size={19}/>{label}</button>)}</div>
   <div className="mc-planning-grid mc-planning-restored">
-   <form className="mc-plan-card" onSubmit={e=>{e.preventDefault();setChecked(true)}}>
+   <div hidden={tool!=="length"}><form className="mc-plan-card" onSubmit={e=>{e.preventDefault();setChecked(true)}}>
     <p className="mc-experience-eyebrow"><Ruler size={17}/> Measure</p><h3>Is my hair long enough?</h3><p>Measure from the planned hair tie or cutting point to the healthy ends, excluding split ends and the hair you intend to keep.</p>
     <div className="mc-inline-fields"><label>Usable length<input type="number" step="any" min="0.1" max={unit==="cm"?300:118.1103} required inputMode="decimal" value={length} onChange={e=>{setLength(e.target.value);setChecked(false)}} placeholder={unit==="cm"?"35.56":"14"}/></label><label>Unit<select value={unit} onChange={e=>changeUnit(e.target.value)}><option value="in">Inches</option><option value="cm">cm</option></select></label></div>
     <button type="submit" className="mc-action mc-primary">Check length <ArrowRight size={17}/></button>
     {answer&&<div className={"mc-length-result"+(answer.eligible?" is-eligible":"")} role="status" aria-live="polite"><small>{answer.eligible?"Meets the haircut length requirement":"Below the haircut length requirement"}</small><strong>{showLength(answer.inches)} in <span>= {showLength(answer.cm)} cm</span></strong><div className="mc-length-progress" role="progressbar" aria-label="Progress toward 14 usable inches" aria-valuemin={0} aria-valuemax={14} aria-valuenow={Math.min(14,answer.inches)}><span style={{width:Math.min(100,answer.inches/14*100)+"%"}}/></div><p>{answer.eligible?"Your measured usable length meets the 14-inch (35.56 cm) minimum for a haircut donation. Register before cutting.":"You are "+showLength(answer.shortfallIn)+" in ("+showLength(answer.shortfallCm)+" cm) short of the 14-inch minimum for haircut donation. Contact Mamta Care to review your options before cutting. A complete head shave is a separate, entirely voluntary donation option; confirm eligibility with our team."}</p><div className="mc-experience-actions">{answer.eligible?<a className="mc-action mc-primary" href="/hair-registration?method=haircut">Register your hair donation <ArrowRight size={17}/></a>:<a className="mc-action mc-outline" href={chatLink(message)} target="_blank" rel="noopener noreferrer">Ask Mamta Care to review <ArrowUpRight size={17}/></a>}</div></div>}
     {checked&&!answer&&<p role="alert">Enter a valid usable hair length.</p>}
-   </form>
-   <HairPhotoMeasurement/>
-   <PostalCollection/>
+   </form></div>
+   <div hidden={tool!=="photo"}><HairPhotoMeasurement/></div>
+   <div hidden={tool!=="collection"}><PostalCollection/></div>
   </div><div className="mc-planning-end"><CheckCircle2 size={23}/><div><strong>Ready to donate?</strong><p>Register first and keep your official registration ID. Confirm collection or courier arrangements with Mamta Care.</p></div><a className="mc-action mc-primary" href="/hair-registration">Register your hair donation <ArrowRight size={18}/></a></div>
  </section>
 }

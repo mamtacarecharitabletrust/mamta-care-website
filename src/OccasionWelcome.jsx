@@ -7,7 +7,7 @@ import "./styles/occasion-welcome.css";
 
 const seenKey = (event) => "mcct-occasion-dismissed-" + event.date + "-" + event.id;
 
-export default function OccasionWelcome({ registrationUrl }) {
+export default function OccasionWelcome({ registrationUrl, nonBlocking = false }) {
   const panelRef = useRef(null);
   const contentRef = useRef(null);
   const closeRef = useRef(null);
@@ -36,7 +36,8 @@ export default function OccasionWelcome({ registrationUrl }) {
     };
   }, []);
 
-  const visible = occasion && !dismissed;
+  const [requested, setRequested] = useState(false);
+  const visible = occasion && !dismissed && (!nonBlocking || requested);
   const isChildrensDay = occasion?.id === "childrens-day";
 
   useLayoutEffect(() => {
@@ -100,7 +101,7 @@ export default function OccasionWelcome({ registrationUrl }) {
     };
   }, [visible, occasion]);
 
-  if (!visible) return null;
+  if (!visible) return nonBlocking && occasion && !dismissed ? <div className="mc-home-greeting"><span>{occasion.title}</span><button type="button" onClick={()=>setRequested(true)}>View greetings</button></div> : null;
 
   const dismiss = () => {
     try { sessionStorage.setItem(seenKey(occasion), "1"); } catch { /* storage is optional */ }
