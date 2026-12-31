@@ -102,7 +102,7 @@ export function CompleteDonation() {
 
 export function DonationPlanning(){
  const [params,setParams]=useSearchParams();
- const choices=[{id:"length",label:"Measure hair",Icon:Ruler},{id:"photo",label:"Check a photo",Icon:Camera},{id:"collection",label:"Check PIN code",Icon:MapPin}];
+ const choices=[{id:"length",label:"Measure hair",Icon:Ruler},{id:"photo",label:"Check a photo",Icon:Camera},{id:"collection",label:"City or PIN",Icon:MapPin}];
  const tool=choices.some(c=>c.id===params.get("tool"))?params.get("tool"):"length";
  const [length,setLength]=useState(""),[unit,setUnit]=useState("in"),[checked,setChecked]=useState(false);
  const answer=evaluateManualLength(length,unit);
@@ -124,7 +124,7 @@ export function DonationPlanning(){
    </form></div>
    <div hidden={tool!=="photo"}><HairPhotoMeasurement/></div>
    <div hidden={tool!=="collection"}><PostalCollection/></div>
-  </div><div className="mc-planning-end"><CheckCircle2 size={23}/><div><strong>Ready to donate?</strong><p>Register first and keep your official registration ID. Confirm collection or courier arrangements with Mamta Care.</p></div><a className="mc-action mc-primary" href="/hair-registration">Register your hair donation <ArrowRight size={18}/></a></div>
+  </div>{tool!=="collection"&&<div className="mc-planning-end"><CheckCircle2 size={23}/><div><strong>Ready to donate?</strong><p>Register first and keep your official registration ID. Confirm collection or courier arrangements with Mamta Care.</p></div><a className="mc-action mc-primary" href="/hair-registration">Register your hair donation <ArrowRight size={18}/></a></div>}
  </section>
 }
 

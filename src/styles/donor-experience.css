@@ -80,3 +80,44 @@
 .mc-calibration-controls{background:#f2f5ee;border-radius:10px;padding:12px;margin-top:12px}.mc-marker-options{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}.mc-marker-options button{font-size:.79rem;padding:8px;color:#173d35;background:#fff;border:1px solid #bfcec2;border-radius:7px;text-align:left;min-height:42px}.mc-marker-options button[aria-pressed=true]{background:#174e45;color:#fff}
 .mc-photo-help{font-size:.83rem!important;color:#547264}
 @media(max-width:760px){.mc-planning-restored,.mc-postal-search{grid-template-columns:1fr}.mc-postal-card{grid-column:auto}.mc-postal-results{grid-template-columns:1fr;max-height:440px}.mc-photo-card .mc-experience-actions{flex-wrap:wrap}.mc-measure-point small{display:none}}
+
+/* One location field. The next step stays immediately visible, without demanding
+   an exact postal office selection or suggesting that a pickup is confirmed. */
+.mc-postal-simple .mc-postal-lookup{margin:17px 0 8px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0}
+.mc-postal-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin-top:7px}
+.mc-postal-input-row .mc-action{min-height:48px;white-space:nowrap}
+.mc-postal-input-row .mc-search-input input{min-height:48px}
+.mc-postal-simple .mc-postal-local{margin:10px 0 18px;gap:8px}
+.mc-postal-simple .mc-postal-local button{background:transparent;min-height:36px}
+.mc-postal-answer{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;margin:16px 0;background:#f5f0e5;border:1px solid #e4d7b9;border-radius:10px;color:#5e4b28}
+.mc-postal-answer.is-found{background:#eaf3e9;border-color:#c3d8c6;color:#194e3d}
+.mc-postal-answer svg{flex:none;margin-top:2px}
+.mc-postal-answer strong{font-size:.95rem}
+.mc-postal-answer p{margin:2px 0 0;font-size:.85rem;overflow-wrap:anywhere}
+.mc-postal-answer button{margin-top:5px}
+.mc-register-first{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:19px 20px;margin:18px 0 14px;background:linear-gradient(110deg,#123c33,#205b49);border:1px solid #2a6755;border-radius:14px;color:#fff8ec;box-shadow:0 8px 22px #143e2c1a}
+.mc-register-copy{min-width:0}
+.mc-register-copy strong{display:block;font:500 1.6rem/1.1 Georgia,serif;color:#fff8ec;margin-bottom:7px}
+.mc-register-copy p{color:#e1eee3;line-height:1.5;font-size:.83rem;margin:0;max-width:45ch}
+.mc-register-destination{display:flex;align-items:center;gap:13px;flex:none}
+.mc-register-first .mc-register-now{color:#153c31!important;background:#ffe2b8!important;border:1px solid #f9d39f!important;box-shadow:0 4px 0 #aa7843;min-height:46px;padding:10px 17px;white-space:nowrap;text-align:center;border-radius:9px;font-weight:800;text-decoration:none}
+.mc-register-first .mc-register-now:hover{background:#fff0d6!important}
+.mc-register-arrow{position:relative;display:block;flex:none;width:44px;height:31px;filter:drop-shadow(0 4px 4px #0b292a80);transform:translateX(0)}
+.mc-register-arrow::before,.mc-register-arrow::after{content:"";position:absolute;inset:0;clip-path:polygon(0 31%,56% 31%,56% 0,100% 50%,56% 100%,56% 69%,0 69%);border-radius:3px}
+.mc-register-arrow::before{background:#a66e38;transform:translateY(5px)}
+.mc-register-arrow::after{background:linear-gradient(145deg,#fff2cc 3%,#f5c078 46%,#dfa45a 76%,#ffdb91 100%)}
+.mc-register-arrow.is-guiding{animation:mc-guide-register 1.05s ease-in-out 4}
+@keyframes mc-guide-register{0%,100%{transform:translateX(0)}48%{transform:translateX(7px) perspective(180px) rotateY(-9deg)}}
+.mc-postal-details{margin-top:14px;color:#365e50;font-size:.84rem}
+.mc-postal-details summary{cursor:pointer;font-weight:650}
+.mc-postal-location{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere;padding:10px 12px;border:1px solid #d5e0d6;border-radius:9px;background:#f8faf6}
+.mc-postal-results .mc-postal-location small{margin-top:0}
+@media(max-width:560px){
+ .mc-register-first{flex-direction:column;align-items:stretch;gap:14px;padding:15px}
+ .mc-register-destination{gap:16px;justify-content:flex-end}
+ .mc-register-first .mc-register-now{flex:1;min-width:0}
+ .mc-register-arrow{width:44px;height:29px}
+ .mc-postal-input-row{grid-template-columns:1fr;gap:8px}
+ .mc-postal-input-row .mc-action{justify-content:center;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.mc-register-arrow.is-guiding{animation:none;transform:none}}

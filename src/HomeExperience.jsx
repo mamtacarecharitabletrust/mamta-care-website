@@ -10,7 +10,7 @@ import {OurWorkShowcase} from "./OurWorkShowcase";
 import "./styles/home-experience.css";
 
 const mainLinks=[["Donate Hair","/hair-registration"],["Free Wig","/wig-assistance-preview-v7.html"],["My Donation","/track-your-hair-donation"],["Our Work","/work"]];
-const moreLinks=[["How to donate","/hair-donation"],["Head shave donation","/hair-registration?method=head_shave"],["Check hair length & PIN","/plan-your-donation"],["Courier my hair","/courier-my-hair"],["Hair Growth Program","/hair-growth"],["About Mamta Care","/about"],["Official documents","/official-documents"],["Volunteer","/join-volunteer"],["Language guides","/languages"],["Contact us","/contact"]];
+const moreLinks=[["How to donate","/hair-donation"],["Head shave donation","/hair-registration?method=head_shave"],["Check hair length & location","/plan-your-donation"],["Courier my hair","/courier-my-hair"],["Hair Growth Program","/hair-growth"],["About Mamta Care","/about"],["Official documents","/official-documents"],["Volunteer","/join-volunteer"],["Language guides","/languages"],["Contact us","/contact"]];
 export function SiteHeader({trackingUrl="/track-your-hair-donation"}){
  const [open,setOpen]=useState(false);
  const explore=useRef(null),header=useRef(null),menuButton=useRef(null);
@@ -38,7 +38,7 @@ export function SiteHeader({trackingUrl="/track-your-hair-donation"}){
 const tools=[
  {Icon:Ruler,title:"Check hair length",note:"Measure before you cut",href:"/plan-your-donation?tool=length"},
  {Icon:Camera,title:"Check a photo",note:"Approximate hair length",href:"/plan-your-donation?tool=photo"},
- {Icon:MapPin,title:"Check PIN code",note:"Collection or courier",href:"/plan-your-donation?tool=collection"},
+ {Icon:MapPin,title:"Check city or PIN",note:"Collection or courier",href:"/plan-your-donation?tool=collection"},
  {Icon:ClipboardCheck,title:"Track my donation",note:"Portal & certificate",href:"/track-your-hair-donation"}
 ];
 export default function HomeExperience(){
@@ -57,7 +57,7 @@ export default function HomeExperience(){
   <section className="mc-home-tools" id="plan-donation" aria-label="Donation planning and tracking">
     {tools.map(({Icon,title,note,href})=><a key={href} href={href}><Icon size={23} strokeWidth={1.8}/><div><strong>{title}</strong><small>{note}</small></div><ArrowUpRight size={17} className="mc-tool-arrow"/></a>)}
   </section>
-  <div className="mc-home-coverage" id="locations"><Globe2 size={21}/><span><strong>Across India</strong> · Check your PIN to confirm local arrangements.</span><div><a href="/hair-donation/hyderabad">Hyderabad &amp; Secunderabad</a><span aria-hidden="true"> · </span><a lang="te" href="/te/hair-donation/hyderabad">తెలుగు</a></div></div>
+  <div className="mc-home-coverage" id="locations"><Globe2 size={21}/><span><strong>Across India</strong> · Search your city or PIN to plan local arrangements.</span><div><a href="/hair-donation/hyderabad">Hyderabad &amp; Secunderabad</a><span aria-hidden="true"> · </span><a lang="te" href="/te/hair-donation/hyderabad">తెలుగు</a></div></div>
   <OccasionWelcome registrationUrl="/hair-registration" nonBlocking/>
   <OurWorkShowcase/>
   <div id="mcct-weekly-website-anchor" className="mc-home-impact" data-purpose="public-impact-content"/>

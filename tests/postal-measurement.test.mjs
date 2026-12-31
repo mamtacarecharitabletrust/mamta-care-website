@@ -73,3 +73,31 @@ test("unscaled, ambiguous, or cropped photos cannot fabricate inches",()=>{
  const r=calibratedLength(points,29.7,500,500);
  assert.ok(Math.abs(r.cm-29.7)<1e-8);assert.equal(calibratedLength([null,...points.slice(1)],29.7,500,500),null);
 });
+
+test("a valid PIN or city alone is sufficient without forcing a postal-office selection",async()=>{
+ const {lookupPostalLocation}=await import("../src/data/postal-directory.mjs");
+ const pin=lookupPostalLocation(directory,"500003");
+ assert.equal(pin.kind,"found");assert.equal(pin.pinCount,1);assert.ok(pin.matches.some(x=>x.name==="Secunderabad"));
+ const city=lookupPostalLocation(directory,"Hyderabad");
+ assert.equal(city.kind,"found");assert.ok(city.pinCount>1);assert.ok(city.matches.some(x=>x.pin==="500001"));
+ const bangalore=lookupPostalLocation(directory,"Bangalore");
+ assert.equal(bangalore.kind,"found");assert.ok(bangalore.matches.some(x=>x.state==="Karnataka"));
+ assert.equal(lookupPostalLocation(directory,"హైదరాబాద్").kind,"found");
+ assert.equal(lookupPostalLocation(directory,"999999").kind,"not-found");
+ assert.equal(lookupPostalLocation(directory,"500").kind,"invalid");
+ assert.equal(lookupPostalLocation(directory,"").kind,"invalid");
+ assert.equal(lookupPostalLocation(null,"Hyderabad").kind,"unavailable");
+ assert.ok(!Object.hasOwn(city,"available")&&!Object.hasOwn(pin,"pickupAvailable"));
+});
+test("one-input location form directs users to register before arranging collection",()=>{
+ const postal=readFileSync("src/PostalCollection.jsx","utf8"),experience=readFileSync("src/DonorExperience.jsx","utf8"),style=readFileSync("src/styles/donor-experience.css","utf8");
+ assert.match(postal,/Only one is needed/);
+ assert.match(postal,/id="mc-location-input"/);
+ assert.match(postal,/href="\/hair-registration" className="mc-action mc-primary mc-register-now">Register Now/);
+ assert.match(postal,/Doorstep collection is subject to team confirmation/);
+ assert.match(postal,/mc-register-arrow/);
+ assert.ok(postal.indexOf("Register first")<postal.indexOf("View matching postal locations"));
+ assert.match(experience,/tool!=="collection"&&<div className="mc-planning-end"/);
+ assert.match(style,/clip-path:polygon\(/);
+ assert.match(style,/prefers-reduced-motion:reduce\)\{\.mc-register-arrow\.is-guiding\{animation:none/);
+});

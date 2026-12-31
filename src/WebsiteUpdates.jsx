@@ -160,7 +160,7 @@ export default function WebsiteUpdates({ impactTarget = null }) {
       <div className="mcct-public-impact-card mcct-public-outcomes mcct-impact-milestone">
         <div className="mcct-milestone-story">
           <span className="mcct-milestone-eyebrow">Our impact</span>
-          <h2 id="mcct-public-impact-title">Every donation.<br/> A step towards hope.</h2>
+          <h2 id="mcct-public-impact-title">Every donation.<br/> <em>A step towards hope.</em></h2>
           <p>Made possible by people like you.</p>
         </div>
         {hasImpact ? <div className="mcct-milestone-figures mcct-public-impact-grid">
