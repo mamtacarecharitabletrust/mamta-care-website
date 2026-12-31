@@ -1,6 +1,8 @@
 import TrustNotice from "./TrustNotice";
 import {PublicJourney} from "./ProductionHome";
 import HomeExperience, {SiteHeader} from "./HomeExperience";
+import {OurWorkPage} from "./OurWorkShowcase";
+import {LanguageDirectoryFallback, LanguageGuideFallback} from "./LanguageDirectoryFallback";
 import {DonationPlanning, HairGrowthPage} from "./DonorExperience";
 import React, { useRef, useState } from "react";
 import HairDonationRegistration from "./HairDonationRegistration";
@@ -131,7 +133,7 @@ const visuals = {
 
   plantation:
 
-    "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=2000&q=88",
+    plantationPhoto3,
 
   volunteer:
 
@@ -1354,186 +1356,7 @@ function PersonCard({
 ========================================================= */
 
 function Work() {
-
-  return (
-
-    <Page
-
-      title="Creating Support. Sharing Hope."
-
-      intro="Our work focuses on practical support, dignity and compassionate community action."
-
-    >
-
-      <motion.div
-
-        className="cards"
-
-        initial="hidden"
-
-        whileInView="visible"
-
-        viewport={{
-
-          once: true,
-
-        }}
-
-        variants={stagger}
-
-      >
-
-        <Card
-
-          number="01"
-
-          t="Healthcare & Medical Support"
-
-          d="Supporting people and families with healthcare-related needs."
-
-        />
-
-        <Card
-
-          number="02"
-
-          t="Free Wigs for Cancer Patients"
-
-          d="Providing wigs free of cost to people experiencing hair loss."
-
-        />
-
-        <Card
-
-          number="03"
-
-          t="Community & Humanitarian Support"
-
-          d="Extending compassionate assistance to people facing challenging circumstances."
-
-        />
-
-        <Card
-
-          number="04"
-
-          t="Go Green Challenge"
-
-          d="Encouraging tree plantation and community participation."
-
-        />
-
-        <Card
-
-          number="05"
-
-          t="Volunteer With Us"
-
-          d="Welcoming people who want to contribute their time and skills."
-
-        />
-
-      </motion.div>
-
-      <AnimatedHighlight>
-
-        <div>
-
-          <p className="eyebrow">
-
-            GO GREEN CHALLENGE
-
-          </p>
-
-          <h2>
-
-            Plant a Tree.
-
-            <br />
-
-            Share the Hope.
-
-          </h2>
-
-          <p>
-
-            Plant, photograph, share
-
-            and inspire others.
-
-          </p>
-
-          <Link
-
-            className="btn hero-primary"
-
-            to="/go-green"
-
-          >
-
-            Explore Go Green
-
-          </Link>
-
-        </div>
-
-      </AnimatedHighlight>
-
-      <AnimatedHighlight>
-
-        <div>
-
-          <p className="eyebrow">
-
-            VOLUNTEER WITH US
-
-          </p>
-
-          <h2>
-
-            Become a Volunteer
-
-          </h2>
-
-          <p>
-
-            Join our volunteer
-
-            community and contribute
-
-            your skills, time and
-
-            support.
-
-          </p>
-
-          <a
-
-            className="btn primary"
-
-            href={
-
-              info.volunteerForm
-
-            }
-
-
-            rel="noreferrer"
-
-          >
-
-            Volunteer Registration
-
-          </a>
-
-        </div>
-
-      </AnimatedHighlight>
-
-    </Page>
-
-  );
-
+  return <OurWorkPage/>;
 }
 
 /* =========================================================
@@ -2794,6 +2617,10 @@ function AppRoutes() {
           <Route path="/track-your-hair-donation" element={<TrackingPage />} />
           <Route path="/hair-registration" element={<HairDonationRegistration />} />
           <Route path="/hair-growth" element={<HairGrowthPage />} />
+          <Route path="/languages" element={<LanguageDirectoryFallback />} />
+          <Route path="/languages/:locale" element={<LanguageGuideFallback />} />
+          <Route path="/:locale/hair-donation/india" element={<LanguageGuideFallback />} />
+          <Route path="/hair-donation/india" element={<LanguageGuideFallback english />} />
           <Route path="/plan-your-donation" element={<DonationPlanning />} />
           <Route path="/donation-journey" element={<PublicJourney />} />
 

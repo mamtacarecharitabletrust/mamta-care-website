@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
 import {join} from "node:path";
-import {languages,languagePath} from "../src/data/languages.mjs";
+import {languages,languageNames,languagePath,englishGuide} from "../src/data/languages.mjs";
 import {guides,draftTitles} from "../src/data/guide-translations.mjs";
 
 const root="dist", base="https://mamta-care-website.vercel.app", brand="Mamta Care Charitable Trust";
@@ -8,7 +8,7 @@ const approved=languages.filter(l=>!l.review);
 const hreflang=approved.filter(l=>l.code.length===2);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const alternates=()=>hreflang.map(l=>`<link rel="alternate" hreflang="${l.code}" href="${base+languagePath(l.code)}">`).join("\n")+`\n<link rel="alternate" hreflang="x-default" href="${base+languagePath("en")}">`;
-const list=()=>`<ul class="languages">${languages.map(l=>`<li><a lang="${l.code}" href="${languagePath(l.code)}" data-guide-language="${l.code}">${esc(l.name)}</a>${l.review?' <small lang="en">· translation pending</small>':''}</li>`).join("")}</ul>`;
+const list=()=>`<ul class="languages">${languages.map(l=>`<li><a href="${languagePath(l.code)}" data-guide-language="${l.code}"><strong lang="${l.code}" dir="${l.dir||"ltr"}">${esc(l.name)}</strong><span lang="en">${esc(languageNames[l.code])}</span>${l.review?'<small lang="en">English guidance · translation pending</small>':''}</a></li>`).join("")}</ul>`;
 const head=(l,title,desc,url)=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} | Mamta Care</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="${l.review?"noindex,follow":"index,follow"}"><link rel="canonical" href="${base+url}">${l.review?"":alternates()}<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)} | Mamta Care"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${base+url}"><meta property="og:image" content="${base}/regional-guides/trust-logo.jpeg"><meta name="twitter:card" content="summary"><link rel="stylesheet" href="/language-guide.css">`;
 function schema(l,title,desc,url){
  const data={"@context":"https://schema.org","@graph":[
@@ -28,7 +28,8 @@ for(const l of languages.filter(x=>x.code!=="en")){
  if(l.review){
    title=draftTitles[l.code]||l.name;
    desc="Translation pending native-language review. Read the English guide for current instructions.";
-   body=`<h1>${esc(title)}</h1><div lang="en" class="guide-notice"><strong>Translation in preparation</strong><p>We have not yet verified the instructions in this language. Please use the English guide or contact the team for assistance. No application terms have been translated here.</p><a class="guide-action" href="/hair-donation/india">Read the English guide</a><a href="tel:+918500012190">Call Mamta Care</a></div>`;
+   const [englishTitle,intro,prepare,collection,track,wig,register,trackLabel,wigLabel,contact]=englishGuide;
+   body=`<h1>${esc(title)}</h1><article lang="en" dir="ltr"><div class="guide-notice"><strong>Translation awaiting review</strong><p>The current English guidance is provided below so you can continue. The instructions have not yet been verified in this language.</p></div><h2>${esc(englishTitle)}</h2><p class="guide-lead">${esc(intro)}</p><a class="guide-action" href="/hair-registration">${esc(register)}</a><ol class="guide-steps"><li>${esc(prepare)}</li><li>${esc(collection)}</li><li>${esc(track)}</li></ol><section class="guide-wig"><p>${esc(wig)}</p><a class="guide-action secondary" href="/wig-assistance-preview-v7.html">${esc(wigLabel)}</a></section><div class="guide-links"><a href="/track-your-hair-donation">${esc(trackLabel)}</a><a href="tel:+918500012190">${esc(contact)}</a></div><p class="guide-note">Registration and application forms are currently in English.</p></article>`;
  }else{
    if(!data || data.length!==10 || data.some(x=>typeof x!=="string"||!x.trim())) throw Error("Incomplete translation: "+l.code);
    const [h,intro,prepare,collection,track,wig,register,trackLabel,wigLabel,contact]=data;
@@ -40,8 +41,9 @@ for(const l of languages.filter(x=>x.code!=="en")){
  writeFileSync(join(root,"language-guides",l.code+".html"),html);
 }
 const directoryUrl="/languages";
-const directory=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hair donation guide in Indian languages | Mamta Care</title><meta name="description" content="Choose your language to read Mamta Care's hair donation guide. Learn about courier donation across India, preparation and wig assistance."><link rel="canonical" href="${base+directoryUrl}"><link rel="stylesheet" href="/language-guide.css"></head><body>${header}<main class="guide-main"><h1>Hair donation in your language</h1><p class="guide-lead">Choose a language to learn how hair donation works, including the 14-inch requirement and nationwide courier option. Languages marked translation pending will be added after review.</p>${list()}<p><a href="/hair-donation/hyderabad">Hyderabad &amp; Secunderabad — English</a> · <a href="/te/hair-donation/hyderabad" lang="te">తెలుగు</a></p></main>${footer}</body></html>`;
+const directory=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hair donation guide in Indian languages | Mamta Care</title><meta name="description" content="Choose your language to read Mamta Care's hair donation guide. Learn about courier donation across India, preparation and wig assistance."><link rel="canonical" href="${base+directoryUrl}"><link rel="stylesheet" href="/language-guide.css"></head><body>${header}<main class="guide-main"><h1>Hair donation in your language</h1><p class="guide-lead">Choose a language for hair donation guidance. Pending translations show current English instructions. Registration and application forms remain in English.</p>${list()}<p><a href="/hair-donation/hyderabad">Hyderabad &amp; Secunderabad — English</a> · <a href="/te/hair-donation/hyderabad" lang="te">తెలుగు</a></p></main>${footer}</body></html>`;
 writeFileSync(join(root,"language-guides","index.html"),directory);
+writeFileSync(join(root,"languages.html"),directory);
 const englishPath=join(root,"regional-guides","india.html");
 let english=readFileSync(englishPath,"utf8");
 english=english.replace("</head>",alternates()+
