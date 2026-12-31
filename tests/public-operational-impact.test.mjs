@@ -52,12 +52,12 @@ test("SQL only reads D1 and excludes archived/closed statuses",()=>{
  assert.doesNotMatch(src,/\.scheduled=/);
  assert.match(src,/MCCT_IMPACT_V6_PREVIOUS_FETCH\.call\(this,req,env,ctx\)/);
 });
-test("website labels live operational queue separately from historical totals",()=>{
- assert.match(website,/DONOR_DESK_OPERATIONS_FEED/);
- assert.match(website,/scope === "donor_desk_operational_queue"/);
- assert.match(website,/active_donor_rows \+ next\.in_bin === next\.stored_total/);
- assert.match(website,/not the historical all-time Google Sheets total/);
- assert.match(website,/ImpactNumber amount=\{total\} label="Total recorded"/);
- assert.match(website,/ImpactNumber amount=\{published\.pending\} label="Pending donations"/);
- assert.match(css,/\.mcct-public-ops-snapshot/);
+test("public homepage shows only verified completed donations and wigs, not administrative queues",()=>{
+ assert.doesNotMatch(website,/DONOR_DESK_OPERATIONS_FEED|operational-impact|current active follow-ups|LIVE DONOR DESK|Pending donations|Total recorded/);
+ assert.match(website,/data\.total === data\.completed \+ data\.pending/);
+ assert.match(website,/setMetrics\(\{ completed: data\.completed \}\)/);
+ assert.match(website,/ImpactNumber amount=\{completed\} label="Hair donations completed"/);
+ assert.match(website,/ImpactNumber amount=\{wigsDonated\} label="Wigs donated"/);
+ assert.match(website,/wigsDonated === null && !drives\.length/);
+ assert.match(css,/\.mcct-public-outcomes/);
 });
