@@ -59,7 +59,7 @@ export default function HomeExperience(){
     {tools.map(({Icon,title,note,href})=><a key={href} href={href}><Icon size={23} strokeWidth={1.8}/><div><strong>{title}</strong><small>{note}</small></div><ArrowUpRight size={17} className="mc-tool-arrow"/></a>)}
   </section>
   <div className="mc-home-coverage" id="locations"><Globe2 size={21}/><span><strong>Across India</strong> · Search your city or PIN to plan local arrangements.</span><div><a href="/hair-donation/hyderabad">Hyderabad &amp; Secunderabad</a><span aria-hidden="true"> · </span><a lang="te" href="/te/hair-donation/hyderabad">తెలుగు</a></div></div>
-  <OccasionWelcome registrationUrl="/hair-registration" nonBlocking/>
+  <OccasionWelcome registrationUrl="/hair-registration"/>
   <OurWorkShowcase/>
   <IndiaCancerContext/>
   <div id="mcct-weekly-website-anchor" className="mc-home-impact" data-purpose="public-impact-content"/>
